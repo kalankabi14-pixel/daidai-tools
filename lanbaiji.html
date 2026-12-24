@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="contrast" data-font-size="normal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>特呆藍白機 v1.0</title>
+<title>特呆藍白機 v1.1</title>
 <style>
 
 :root {
@@ -346,6 +346,34 @@ input[type="file"].sr-only { position: absolute !important; }
 fieldset { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
 legend { font-weight: 800; padding: 0 6px; }
 
+
+  /* ===== v1.1 全站統一：天空藍一般模式、字體大小、百寶袋導覽與全遊戲戰績 ===== */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { overflow-wrap: anywhere; }
+  html[data-font-size="normal"] { font-size: 16px; }
+  html[data-font-size="large"] { font-size: 19.2px; }
+  html[data-font-size="xlarge"] { font-size: 22.4px; }
+  html[data-theme="normal"] {
+    --bg: #f0f9ff; --card: #ffffff; --fg: #0369a1; --muted: #075985;
+    --accent: #0284c7; --border: #38bdf8;
+    --tab-on-bg: #0284c7; --tab-on-fg: #ffffff;
+  }
+  html[data-theme="normal"] body { background: #f0f9ff; color: #0369a1; }
+  html[data-theme="normal"] h1, html[data-theme="normal"] h2, html[data-theme="normal"] h3 { color: #0284c7; }
+  html[data-theme="normal"] a { color: #0284c7; }
+  .hub-link {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+    border-radius: 10px; border: 2px solid currentColor; text-decoration: none; font-weight: 700;
+  }
+  html[data-theme="contrast"] .hub-link { background: #111111; color: #ffe600; border-color: #ffffff; }
+  html[data-theme="normal"] .hub-link { background: #ffffff; color: #0284c7; border-color: #0284c7; }
+  .shared-status-card {
+    border: 2px solid var(--border, #ffe600); border-radius: 12px; padding: 14px; margin: 14px 0;
+  }
+  .stats-list { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-direction: column; gap: 8px; }
+  .stats-list li { border: 1px solid var(--border, #888); border-radius: 8px; padding: 10px 12px; }
+  .stats-confirm { margin-top: 10px; padding: 12px; border: 2px solid #ffe600; border-radius: 10px; }
+
 </style>
 </head>
 <body>
@@ -356,7 +384,8 @@ legend { font-weight: 800; padding: 0 6px; }
   <header class="topbar">
     <h1>特呆藍白機</h1>
     <div class="top-controls" role="group" aria-label="外觀與語音控制">
-      <button type="button" id="btn-theme" aria-pressed="false">切換成黑底高對比</button>
+      <a class="hub-link" href="./index.html">回百寶袋</a>
+      <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
       <label class="rate-wrap" for="speech-rate">語速
         <select id="speech-rate" aria-label="朗讀語速">
           <option value="0.7">慢 0.7x</option>
@@ -863,6 +892,29 @@ legend { font-weight: 800; padding: 0 6px; }
   <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" tabindex="0" hidden>
     <h2>設定與關卡</h2>
 
+    <div class="shared-status-card" id="shared-status-card">
+      <p id="shared-pref-line">全站字體：標準（100%）｜全站語音自動報讀：已關閉</p>
+      <p><a id="link-hub-settings" href="./index.html#shared-settings">去百寶袋設定全站共用偏好</a></p>
+    </div>
+
+    <div class="setting-block" id="game-stats-box">
+      <h3>全遊戲戰績總覽（9 款遊戲）</h3>
+      <p id="stats-summary-line">正在載入 9 款遊戲的遊玩與過關紀錄…</p>
+      <ul id="stats-list" class="stats-list" aria-label="9 款遊戲戰績清單"></ul>
+      <div class="row">
+        <button type="button" id="btn-read-stats" class="primary">唸出戰績總覽</button>
+        <button type="button" id="btn-reset-stats">重設戰績</button>
+      </div>
+      <div id="stats-reset-confirm" class="stats-confirm" hidden>
+        <p>確定要清除這 9 款遊戲的戰績統計嗎？</p>
+        <div class="row">
+          <button type="button" id="btn-reset-stats-yes" class="primary">確定重設</button>
+          <button type="button" id="btn-reset-stats-no">取消</button>
+        </div>
+      </div>
+    </div>
+
+
     <div class="setting-block">
       <h3>語音與音效</h3>
       <p>自動朗讀預設關閉，避免跟手機旁白打架；按「唸給我聽」、「唸題目」或「唸目前盤面」時一樣會唸。</p>
@@ -969,8 +1021,10 @@ legend { font-weight: 800; padding: 0 6px; }
     set: function (k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
   };
 
-  var theme = store.get('tedai.theme', 'normal') === 'contrast' ? 'contrast' : 'normal';
-  var autoSpeech = store.get('tedai.autoSpeech', '0') === '1';
+  var sharedTheme = store.get('daidai_shared_theme', '');
+  var theme = sharedTheme === 'normal' ? 'normal' : 'contrast';
+  var sharedTts = store.get('daidai_shared_auto_tts', '');
+  var autoSpeech = sharedTts ? (sharedTts === 'on') : (store.get('tedai.autoSpeech', '0') === '1');
   var soundOn = store.get('tedai.sound', '1') === '1';
   var speechRate = parseFloat(store.get('tedai.rate', '1')) || 1;
   if ([0.7, 1, 1.25].indexOf(speechRate) < 0) speechRate = 1;
@@ -1032,8 +1086,10 @@ legend { font-weight: 800; padding: 0 6px; }
 
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
+    store.set('daidai_shared_theme', theme === 'contrast' ? 'high' : 'normal');
+    store.set('tedai.theme', theme);
     var b = $('btn-theme');
-    b.textContent = theme === 'contrast' ? '切換成一般版' : '切換成黑底高對比';
+    b.textContent = theme === 'contrast' ? '外觀：高對比（點我切一般）' : '外觀：一般（點我切高對比）';
     b.setAttribute('aria-pressed', theme === 'contrast' ? 'true' : 'false');
   }
   function applyControls() {
@@ -1055,7 +1111,7 @@ legend { font-weight: 800; padding: 0 6px; }
     theme = theme === 'contrast' ? 'normal' : 'contrast';
     store.set('tedai.theme', theme);
     applyTheme();
-    autoSpeak(theme === 'contrast' ? '已切換成黑底高對比。' : '已切換成一般版。');
+    autoSpeak(theme === 'contrast' ? '已切換為高對比模式。' : '已切換為一般模式。');
   });
   $('speech-rate').addEventListener('change', function () {
     speechRate = parseFloat($('speech-rate').value) || 1;
@@ -1068,7 +1124,7 @@ legend { font-weight: 800; padding: 0 6px; }
   });
   $('btn-auto-speech').addEventListener('click', function () {
     autoSpeech = !autoSpeech;
-    store.set('tedai.autoSpeech', autoSpeech ? '1' : '0');
+    store.set('tedai.autoSpeech', autoSpeech ? '1' : '0'); store.set('daidai_shared_auto_tts', autoSpeech ? 'on' : 'off'); if (window.__lbSyncShared) window.__lbSyncShared();
     applyControls();
     if (!autoSpeech) { stopSpeech(); liveSay('自動朗讀已關閉。'); }
     else { speakNow('自動朗讀已開啟。'); }
@@ -4734,5 +4790,181 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   });
 })();
 </script>
+
+<script>
+(function () {
+  'use strict';
+  var STATS_KEY = 'daidai_lanbaiji_stats';
+  var FONT_LABELS = { normal: '標準（100%）', large: '大字（120%）', xlarge: '特大（140%）' };
+  var GAMES = [
+    { id: 'xq', name: '象棋', panel: 'panel-xq' },
+    { id: 'go', name: '圍棋', panel: 'panel-go' },
+    { id: 'bigtwo', name: '大老二', panel: 'panel-bigtwo' },
+    { id: 'stud', name: '梭哈', panel: 'panel-stud' },
+    { id: 'sok', name: '推箱子', panel: 'panel-sok' },
+    { id: 'sdk', name: '數獨', panel: 'panel-sdk' },
+    { id: 'ab', name: '猜數字', panel: 'panel-ab' },
+    { id: 'simon', name: '音色記憶', panel: 'panel-simon' },
+    { id: 'word', name: '文字闖關', panel: 'panel-word' }
+  ];
+
+  function $(id) { return document.getElementById(id); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+
+  function syncShared() {
+    var f = lsGet('daidai_shared_font_size') || 'normal';
+    if (f !== 'large' && f !== 'xlarge') f = 'normal';
+    document.documentElement.setAttribute('data-font-size', f);
+    var ttsOn = lsGet('daidai_shared_auto_tts') === 'on';
+    var pl = $('shared-pref-line');
+    if (pl) pl.textContent = '全站字體：' + FONT_LABELS[f] + '｜全站語音自動報讀：' + (ttsOn ? '已開啟' : '已關閉');
+  }
+  window.__lbSyncShared = syncShared;
+  syncShared();
+
+  function emptyStats() {
+    var o = {};
+    GAMES.forEach(function (g) { o[g.id] = { plays: 0, wins: 0, best: 0 }; });
+    return o;
+  }
+  function loadStats() {
+    var base = emptyStats();
+    try {
+      var raw = lsGet(STATS_KEY);
+      var parsed = raw ? JSON.parse(raw) : null;
+      if (parsed && typeof parsed === 'object') {
+        GAMES.forEach(function (g) {
+          if (parsed[g.id]) {
+            base[g.id].plays = Number(parsed[g.id].plays) || 0;
+            base[g.id].wins = Number(parsed[g.id].wins) || 0;
+            base[g.id].best = Number(parsed[g.id].best) || 0;
+          }
+        });
+      }
+    } catch (e) {}
+    return base;
+  }
+  function saveStats(st) { lsSet(STATS_KEY, JSON.stringify(st)); }
+
+  function activeGameId() {
+    for (var i = 0; i < GAMES.length; i++) {
+      var p = $(GAMES[i].panel);
+      if (p && !p.hidden && p.offsetParent !== null) return GAMES[i].id;
+    }
+    return 'xq';
+  }
+
+  function recordStat(gameId, won, bestVal) {
+    var st = loadStats();
+    var g = st[gameId];
+    if (!g) return;
+    g.plays += 1;
+    if (won) g.wins += 1;
+    if (typeof bestVal === 'number' && bestVal > g.best) g.best = bestVal;
+    else if (won && g.wins > g.best) g.best = g.wins;
+    saveStats(st);
+    renderStats();
+  }
+
+  function readLegacyProgress() {
+    var extra = {};
+    try { var xp = JSON.parse(lsGet('qp_xp_solved') || '{}'); extra.xq = Object.keys(xp).length; } catch (e) {}
+    try { var gp = JSON.parse(lsGet('qp_gp_solved') || '{}'); extra.go = Object.keys(gp).length; } catch (e) {}
+    try { var sd = JSON.parse(lsGet('puzzle.sok.done') || '{}'); extra.sok = Object.keys(sd).length; } catch (e) {}
+    try { var sk = JSON.parse(lsGet('puzzle.sdk.done') || '{}'); extra.sdk = Object.keys(sk).length; } catch (e) {}
+    try { var sm = parseInt(lsGet('puzzle.simon.best') || '0', 10) || 0; extra.simon = sm; } catch (e) {}
+    try {
+      var wd = JSON.parse(lsGet('tedai.word.v1') || '{}');
+      var res = wd && wd.results ? wd.results : {};
+      extra.word = Object.keys(res).filter(function (k) { return res[k] === true; }).length;
+    } catch (e) {}
+    return extra;
+  }
+
+  function renderStats() {
+    var ul = $('stats-list');
+    var sum = $('stats-summary-line');
+    if (!ul) return;
+    var st = loadStats();
+    var leg = readLegacyProgress();
+    ul.innerHTML = '';
+    var totalPlays = 0, totalWins = 0;
+    var lines = [];
+    GAMES.forEach(function (g) {
+      var s = st[g.id];
+      var cleared = Math.max(s.best, leg[g.id] || 0);
+      var wins = Math.max(s.wins, leg[g.id] || 0);
+      var plays = Math.max(s.plays, wins);
+      totalPlays += plays;
+      totalWins += wins;
+      var rate = plays ? Math.round(wins / plays * 100) : 0;
+      var txt = g.name + '：玩過 ' + plays + ' 場，勝／過關 ' + wins + ' 次（勝率 ' + rate + '%），最高紀錄 ' + cleared;
+      lines.push(txt);
+      var li = document.createElement('li');
+      li.textContent = txt;
+      ul.appendChild(li);
+    });
+    if (sum) {
+      sum.textContent = '9 款遊戲總計遊玩 ' + totalPlays + ' 場，累計勝／過關 ' + totalWins + ' 次。';
+    }
+    return lines;
+  }
+
+  // Hook into TEDAI.sfxWin & TEDAI.autoSpeak without altering any game rules
+  if (window.TEDAI) {
+    window.TEDAI.recordStat = recordStat;
+    window.TEDAI.renderStats = renderStats;
+    var origWin = window.TEDAI.sfxWin;
+    window.TEDAI.sfxWin = function () {
+      try { recordStat(activeGameId(), true); } catch (e) {}
+      if (typeof origWin === 'function') return origWin.apply(this, arguments);
+    };
+    var origAuto = window.TEDAI.autoSpeak;
+    window.TEDAI.autoSpeak = function (text) {
+      var t = String(text || '');
+      if (/你輸了|電腦贏|遊戲結束|答錯了/.test(t)) {
+        try { recordStat(activeGameId(), false); } catch (e) {}
+      }
+      if (typeof origAuto === 'function') return origAuto.apply(this, arguments);
+    };
+  }
+
+  var tabSet = $('tab-settings');
+  if (tabSet) tabSet.addEventListener('click', renderStats);
+
+  var btnRead = $('btn-read-stats');
+  if (btnRead) {
+    btnRead.addEventListener('click', function () {
+      var lines = renderStats() || [];
+      var msg = ($('stats-summary-line') ? $('stats-summary-line').textContent : '') + '。' + lines.join('。');
+      if (window.TEDAI && window.TEDAI.speakNow) window.TEDAI.speakNow(msg);
+    });
+  }
+
+  var btnReset = $('btn-reset-stats');
+  var boxConf = $('stats-reset-confirm');
+  if (btnReset && boxConf) {
+    btnReset.addEventListener('click', function () {
+      boxConf.hidden = false;
+      var yes = $('btn-reset-stats-yes');
+      if (yes) yes.focus();
+    });
+    $('btn-reset-stats-yes').addEventListener('click', function () {
+      saveStats(emptyStats());
+      boxConf.hidden = true;
+      renderStats();
+      if (window.TEDAI && window.TEDAI.autoSpeak) window.TEDAI.autoSpeak('已重設全部 9 款遊戲的戰績。');
+    });
+    $('btn-reset-stats-no').addEventListener('click', function () {
+      boxConf.hidden = true;
+      btnReset.focus();
+    });
+  }
+
+  renderStats();
+})();
+</script>
+
 </body>
 </html>

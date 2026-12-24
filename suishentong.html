@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="normal">
+<html lang="zh-Hant" data-theme="contrast" data-font-size="normal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆隨身通 v1.2</title>
+<title>呆呆隨身通 v1.3</title>
 <style>
 /* ===== 一般版 ===== */
 :root {
@@ -239,6 +239,49 @@ html[data-theme="contrast"] a { color: #ffe600; }
   button { padding: 8px 12px; }
   .kana-grid button { min-width: 54px; }
 }
+
+  /* ===== v1.3 全站統一：天空藍一般模式、字體大小、百寶袋導覽、常用句與緊急求助卡 ===== */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { overflow-wrap: anywhere; }
+  html[data-font-size="normal"] { font-size: 16px; }
+  html[data-font-size="large"] { font-size: 19.2px; }
+  html[data-font-size="xlarge"] { font-size: 22.4px; }
+  html[data-theme="normal"] {
+    --bg: #f0f9ff; --card: #ffffff; --text: #0369a1; --muted: #075985;
+    --accent: #0284c7; --accent-fg: #ffffff; --border: #38bdf8;
+    --focus: #0284c7;
+  }
+  html[data-theme="normal"] body { background: #f0f9ff; color: #0369a1; }
+  html[data-theme="normal"] h1, html[data-theme="normal"] h2, html[data-theme="normal"] h3 { color: #0284c7; }
+  html[data-theme="normal"] a { color: #0284c7; }
+  .hub-link {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+    border-radius: 10px; border: 2px solid currentColor; text-decoration: none; font-weight: 700;
+  }
+  html[data-theme="contrast"] .hub-link { background: #111111; color: #ffe600; border-color: #ffffff; }
+  html[data-theme="normal"] .hub-link { background: #ffffff; color: #0284c7; border-color: #0284c7; }
+  .shared-status-card {
+    border: 2px solid var(--border, #ffe600); border-radius: 12px; padding: 14px; margin: 14px 0;
+  }
+  .fav-box, .emg-box {
+    margin: 16px 0; border: 2px solid var(--border, #ffffff); border-radius: 12px; padding: 12px;
+  }
+  .fav-box summary, .emg-box summary { cursor: pointer; font-weight: 700; font-size: 1.05rem; }
+  .fav-list { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-direction: column; gap: 10px; }
+  .fav-item { border: 1px solid var(--border, #888); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .fav-item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .emg-display {
+    margin: 12px 0; padding: 16px; border: 3px solid #ffe600; border-radius: 12px;
+    background: #000000; color: #ffffff;
+  }
+  html[data-theme="normal"] .emg-display {
+    background: #ffffff; color: #0369a1; border-color: #0284c7;
+  }
+  .emg-big-fl { font-size: 1.65rem; font-weight: 800; margin: 0 0 8px; line-height: 1.35; }
+  .emg-big-zh { font-size: 1.15rem; font-weight: 700; margin: 0 0 10px; }
+  .emg-grid { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .emg-card-btn { text-align: left; padding: 12px 14px; width: 100%; }
+
 </style>
 </head>
 <body>
@@ -253,7 +296,8 @@ html[data-theme="contrast"] a { color: #ffe600; }
       <button type="button" id="lang-en" aria-pressed="true">英文</button>
       <button type="button" id="lang-ja" aria-pressed="false">日文</button>
     </div>
-    <button type="button" id="btn-theme" aria-pressed="false">外觀：一般版</button>
+    <a class="hub-link" href="./index.html">回百寶袋</a>
+    <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
     <button type="button" id="btn-rate">語速：正常</button>
     <button type="button" id="btn-stop">停止朗讀</button>
   </div>
@@ -294,12 +338,34 @@ html[data-theme="contrast"] a { color: #ffe600; }
     <div class="row" id="interp-result-btns" hidden>
       <button type="button" id="btn-interp-again" class="again-btn">再唸一次給對方聽</button>
       <button type="button" id="btn-interp-slow">慢速唸</button>
+      <button type="button" id="btn-interp-fav">收藏到我的常用句</button>
     </div>
   </div>
   <p id="interp-listen-status" class="status" role="status" aria-live="polite"></p>
   <p id="interp-status" class="status" role="status" aria-live="polite"></p>
 
   <button type="button" id="btn-auto-speak" aria-pressed="true">翻完自動唸給對方聽：已開啟</button>
+
+  <details id="fav-phrases-box" class="fav-box">
+    <summary id="fav-phrases-summary">我的常用句（0）</summary>
+    <p id="fav-empty" class="note">翻出好用的句子後，按「收藏到我的常用句」就會存在這裡，離線也能唸給對方聽。</p>
+    <ul id="fav-list" class="fav-list" aria-label="我的常用句清單"></ul>
+  </details>
+
+  <details id="emergency-cards-box" class="emg-box">
+    <summary>緊急求助大字卡（離線可用）</summary>
+    <p class="note">點下面任何一張卡，會放大顯示外語與中文並直接唸給對方聽（沒網路也能用）。</p>
+    <div id="emg-display" class="emg-display" hidden tabindex="0" aria-live="polite">
+      <p id="emg-big-fl" class="emg-big-fl"></p>
+      <p id="emg-big-zh" class="emg-big-zh"></p>
+      <div class="row">
+        <button type="button" id="btn-emg-again" class="primary">再唸一次</button>
+        <button type="button" id="btn-emg-slow">慢速唸</button>
+      </div>
+    </div>
+    <div id="emg-grid" class="emg-grid" role="group" aria-label="緊急求助卡清單"></div>
+  </details>
+
 
   <div class="type-row">
     <label for="type-text" class="sr-only">打字翻譯</label>
@@ -424,6 +490,13 @@ html[data-theme="contrast"] a { color: #ffe600; }
 <section role="tabpanel" id="panel-set" aria-labelledby="tab-set" tabindex="0" hidden>
   <h2>課程與設定</h2>
 
+  <div class="shared-status-card" id="shared-status-card">
+    <p id="shared-key-line">全站共用 Gemini 金鑰：尚未設定</p>
+    <p id="shared-pref-line">全站字體：標準（100%）｜口譯自動唸給對方聽：維持本工具獨立開關（預設開啟）</p>
+    <p><a id="link-hub-settings" href="./index.html#shared-settings">去百寶袋設定金鑰與共用偏好</a></p>
+  </div>
+  <details id="offline-key-fallback" hidden>
+    <summary>單機離線開檔專用：在這裡暫存 Gemini 金鑰</summary>
   <h3 id="key-heading" tabindex="-1">Gemini 金鑰</h3>
   <label for="key-input">金鑰</label>
   <input type="password" id="key-input" autocomplete="off" spellcheck="false">
@@ -464,6 +537,7 @@ html[data-theme="contrast"] a { color: #ffe600; }
   <p class="note">匯入的句子會加進跟讀、工作播音卡和聽力測驗。檔案裡沒有金鑰。</p>
   <p id="pack-status" class="status" role="status" aria-live="polite"></p>
 
+  </details>
   <details id="tutorial">
     <summary>新手教學</summary>
     <ol id="tutorial-text">
@@ -809,11 +883,14 @@ var QUICK = [
   $('btn-stop').addEventListener('click', function () { stopSpeak(); announce('已停止朗讀'); });
 
   /* ---------- 外觀 ---------- */
-  var theme = lsGet(LS.theme, 'normal') === 'contrast' ? 'contrast' : 'normal';
+  var sharedTheme = lsGet('daidai_shared_theme', '');
+  var theme = sharedTheme === 'normal' ? 'normal' : 'contrast';
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
+    lsSet('daidai_shared_theme', theme === 'contrast' ? 'high' : 'normal');
+    lsSet(LS.theme, theme);
     var b = $('btn-theme');
-    b.textContent = theme === 'contrast' ? '外觀：黑底高對比' : '外觀：一般版';
+    b.textContent = theme === 'contrast' ? '外觀：高對比（點我切一般）' : '外觀：一般（點我切高對比）';
     b.setAttribute('aria-pressed', theme === 'contrast' ? 'true' : 'false');
     var meta = document.querySelector('meta[name="color-scheme"]');
     if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'color-scheme'); document.head.appendChild(meta); }
@@ -821,9 +898,8 @@ var QUICK = [
   }
   $('btn-theme').addEventListener('click', function () {
     theme = theme === 'contrast' ? 'normal' : 'contrast';
-    lsSet(LS.theme, theme);
     applyTheme();
-    announce('已換成' + (theme === 'contrast' ? '黑底高對比' : '一般版'));
+    announce(theme === 'contrast' ? '已切換為高對比模式' : '已切換為一般模式');
   });
 
   /* ---------- 自訂課程包 ---------- */
@@ -1586,7 +1662,13 @@ var QUICK = [
   var GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
   var ORDER_SAVE = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
   var ORDER_QUALITY = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
-  function getKey() { return (lsGet(LS.key, '') || '').trim(); }
+  function getKey() {
+    var shared = (lsGet('daidai_shared_gemini_key', '') || '').trim();
+    if (shared) return shared;
+    var legacy = (lsGet(LS.key, '') || '').trim();
+    if (legacy) { lsSet('daidai_shared_gemini_key', legacy); return legacy; }
+    return '';
+  }
   function getModelPref() {
     var m = lsGet(LS.model, 'save');
     return ['save', 'quality'].concat(ORDER_SAVE).indexOf(m) >= 0 ? m : 'save';
@@ -1659,7 +1741,7 @@ var QUICK = [
     $('ai-area').hidden = !has;
     showPartner();
   }
-  function goKey() { selectTab('tab-set', false); $('key-heading').focus(); }
+  function goKey() { if (location.protocol !== 'file:') { location.href = './index.html#shared-settings'; return; } selectTab('tab-set', false); $('offline-key-fallback').open = true; $('key-heading').focus(); }
   $('btn-go-key').addEventListener('click', goKey);
   $('btn-go-key2').addEventListener('click', goKey);
 
@@ -2120,6 +2202,170 @@ var QUICK = [
     lang: function () { return lang; },
     quiz: function () { return JSON.parse(JSON.stringify(quiz)); }
   };
+
+  /* ---------- v1.3 全站共用字體、設定狀態、常用句收藏與緊急求助大字卡 ---------- */
+  (function initV13() {
+    var FONT_LABELS = { normal: '標準（100%）', large: '大字（120%）', xlarge: '特大（140%）' };
+    var f = lsGet('daidai_shared_font_size', 'normal');
+    if (f !== 'large' && f !== 'xlarge') f = 'normal';
+    document.documentElement.setAttribute('data-font-size', f);
+
+    function syncSharedStatus() {
+      var has = !!getKey();
+      var kl = $('shared-key-line');
+      if (kl) kl.textContent = '全站共用 Gemini 金鑰：' + (has ? '已設定' : '尚未設定');
+      var pl = $('shared-pref-line');
+      if (pl) pl.textContent = '全站字體：' + FONT_LABELS[f] + '｜口譯自動唸給對方聽：維持本工具獨立開關（目前' + (autoSpeak ? '已開啟' : '已關閉') + '）';
+      var fb = $('offline-key-fallback');
+      if (fb) fb.hidden = (location.protocol !== 'file:');
+    }
+    syncSharedStatus();
+
+    // Sync offline save/clear key buttons to shared key as well
+    var btnSave = $('btn-save-key');
+    if (btnSave) btnSave.addEventListener('click', function () {
+      var k = (lsGet(LS.key, '') || '').trim();
+      if (k) lsSet('daidai_shared_gemini_key', k);
+      syncSharedStatus();
+    });
+    var btnClr = $('btn-clear-key');
+    if (btnClr) btnClr.addEventListener('click', function () {
+      lsDel('daidai_shared_gemini_key');
+      syncSharedStatus();
+    });
+
+    // Feature A: 口譯結果一鍵收藏
+    var FAV_KEY = 'daidai_suishentong_favs';
+    function loadFavs() {
+      var arr = lsJson(FAV_KEY, []);
+      return Array.isArray(arr) ? arr : [];
+    }
+    function saveFavs(arr) { lsSet(FAV_KEY, JSON.stringify(arr)); }
+    function renderFavs() {
+      var arr = loadFavs();
+      var sum = $('fav-phrases-summary');
+      if (sum) sum.textContent = '我的常用句（' + arr.length + '）';
+      var empty = $('fav-empty');
+      if (empty) empty.hidden = arr.length > 0;
+      var ul = $('fav-list');
+      if (!ul) return;
+      clear(ul);
+      arr.forEach(function (item) {
+        var li = el('li', { 'class': 'fav-item' });
+        li.appendChild(el('p', null, '中文：' + item.zh));
+        li.appendChild(el('p', { lang: item.lang }, (LANG_NAME[item.lang] || item.lang) + '：' + item.fl));
+        var row = el('div', { 'class': 'fav-item-actions' });
+        var bPlay = el('button', { type: 'button', 'class': 'primary' }, '唸給對方聽');
+        bPlay.addEventListener('click', function () {
+          speakSeq([{ text: item.fl, lang: item.lang }]);
+          announce('唸出：' + item.zh);
+        });
+        var bDel = el('button', { type: 'button' }, '刪除');
+        bDel.addEventListener('click', function () {
+          saveFavs(loadFavs().filter(function (x) { return x.id !== item.id; }));
+          renderFavs();
+          announce('已刪除常用句');
+        });
+        row.appendChild(bPlay);
+        row.appendChild(bDel);
+        li.appendChild(row);
+        ul.appendChild(li);
+      });
+    }
+    var btnFav = $('btn-interp-fav');
+    if (btnFav) {
+      btnFav.addEventListener('click', function () {
+        if (!lastInterp) { announce('目前還沒有翻譯結果可以收藏。'); return; }
+        var isMe = lastInterp.dir === 'me' || lastInterp.dir === 'quick';
+        var zh = isMe ? lastInterp.src : lastInterp.out;
+        var fl = isMe ? lastInterp.out : lastInterp.src;
+        var lg = lastInterp.lang || lastInterp.to || partner || 'en';
+        if (lg === 'zh') lg = partner || 'en';
+        var arr = loadFavs();
+        var dup = arr.some(function (x) { return x.zh === zh && x.fl === fl && x.lang === lg; });
+        if (!dup) {
+          arr.unshift({ id: 'fav-' + Date.now(), zh: zh, fl: fl, lang: lg });
+          saveFavs(arr);
+        }
+        renderFavs();
+        $('fav-phrases-box').open = true;
+        announce(dup ? '這句已經在我的常用句裡了' : '已收藏到我的常用句');
+      });
+    }
+    renderFavs();
+
+    // Feature B: 緊急求助大字卡（離線可用）
+    var EMERGENCY_CARDS = [
+      {
+        zh: '我是視障者，請問可以幫我嗎？',
+        en: 'I am visually impaired. Could you please help me?',
+        ja: '私は視覚障害があります。手伝っていただけますか？',
+        ko: '저는 시각장애인입니다. 도와주실 수 있나요?'
+      },
+      {
+        zh: '我迷路了，請問怎麼走？',
+        en: 'I am lost. Could you please show me the way?',
+        ja: '道に迷いました。行き方を教えていただけますか？',
+        ko: '길을 잃었습니다. 가는 길을 알려주시겠어요?'
+      },
+      {
+        zh: '請問洗手間在哪裡？',
+        en: 'Excuse me, where is the restroom?',
+        ja: 'すみません、トイレはどこですか？',
+        ko: '실례합니다, 화장실이 어디에 있나요?'
+      },
+      {
+        zh: '我需要協助，請幫我聯絡人員。',
+        en: 'I need assistance. Please help me contact staff.',
+        ja: '助けが必要です。スタッフを呼んでいただけますか？',
+        ko: '도움이 필요합니다. 직원에게 연락해 주시겠어요?'
+      },
+      {
+        zh: '請幫我叫計程車。',
+        en: 'Could you please call a taxi for me?',
+        ja: 'タクシーを呼んでいただけますか？',
+        ko: '택시를 불러주시겠어요?'
+      },
+      {
+        zh: '我有食物過敏，請幫我看成分。',
+        en: 'I have food allergies. Could you please check the ingredients for me?',
+        ja: '食物アレルギーがあります。原材料を確認していただけますか？',
+        ko: '음식 알레르기가 있습니다. 성분을 확인해 주시겠어요?'
+      }
+    ];
+    var currentEmg = null;
+    function showEmgCard(card) {
+      currentEmg = card;
+      var lg = partner || 'en';
+      var flText = card[lg] || card.en;
+      var disp = $('emg-display');
+      $('emg-big-fl').textContent = flText;
+      $('emg-big-fl').setAttribute('lang', lg);
+      $('emg-big-zh').textContent = card.zh;
+      disp.hidden = false;
+      speakSeq([{ text: flText, lang: lg }]);
+      announce(card.zh + '。' + flText);
+    }
+    var emgGrid = $('emg-grid');
+    if (emgGrid) {
+      EMERGENCY_CARDS.forEach(function (card) {
+        var b = el('button', { type: 'button', 'class': 'emg-card-btn' }, card.zh);
+        b.addEventListener('click', function () { showEmgCard(card); });
+        emgGrid.appendChild(b);
+      });
+    }
+    $('btn-emg-again').addEventListener('click', function () {
+      if (!currentEmg) return;
+      var lg = partner || 'en';
+      speakSeq([{ text: currentEmg[lg] || currentEmg.en, lang: lg }]);
+    });
+    $('btn-emg-slow').addEventListener('click', function () {
+      if (!currentEmg) return;
+      var lg = partner || 'en';
+      speakSeq([{ text: currentEmg[lg] || currentEmg.en, lang: lg, rate: 0.7 }]);
+    });
+  })();
+
 })();
 </script>
 </body>

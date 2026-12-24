@@ -1,105 +1,382 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="high" data-font-size="normal">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>呆呆工具箱</title>
+<title>呆呆百寶袋</title>
 <style>
-  :root { color-scheme: dark; }
+  :root {
+    color-scheme: dark;
+    --bg: #000000;
+    --card-bg: #111111;
+    --fg: #ffffff;
+    --muted: #e5e5e5;
+    --border: #ffffff;
+    --accent-bg: #ffe600;
+    --accent-fg: #000000;
+    --btn-bg: #111111;
+    --btn-fg: #ffffff;
+    --btn-border: #ffffff;
+    --focus: #ffe600;
+    --link: #ffe600;
+    --input-bg: #000000;
+    --input-fg: #ffffff;
+    font-size: 16px;
+  }
+  html[data-font-size="normal"] { font-size: 16px; }
+  html[data-font-size="large"] { font-size: 19.2px; }
+  html[data-font-size="xlarge"] { font-size: 22.4px; }
+
+  html[data-theme="normal"] {
+    color-scheme: light;
+    --bg: #f0f9ff;
+    --card-bg: #ffffff;
+    --fg: #0369a1;
+    --muted: #075985;
+    --border: #38bdf8;
+    --accent-bg: #0284c7;
+    --accent-fg: #ffffff;
+    --btn-bg: #ffffff;
+    --btn-fg: #0369a1;
+    --btn-border: #0284c7;
+    --focus: #0284c7;
+    --link: #0284c7;
+    --input-bg: #ffffff;
+    --input-fg: #0c4a6e;
+  }
   * { box-sizing: border-box; }
+  html, body { max-width: 100%; overflow-x: hidden; }
   body {
     margin: 0;
-    padding: 20px 16px 40px;
-    background: #000000;
-    color: #ffffff;
+    padding: 16px 14px 48px;
+    background: var(--bg);
+    color: var(--fg);
     font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
     font-weight: 700;
-    font-size: 20px;
+    font-size: 1.125rem;
     line-height: 1.6;
+    overflow-wrap: anywhere;
   }
-  main {
-    max-width: 640px;
-    margin: 0 auto;
+  html[data-theme="normal"] body { font-weight: 500; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .skip-link {
+    position: absolute; left: -9999px; top: 8px;
+    background: var(--accent-bg); color: var(--accent-fg);
+    padding: 10px 16px; border-radius: 8px; z-index: 999; text-decoration: none; font-weight: 700;
+  }
+  .skip-link:focus { left: 12px; outline: 4px solid var(--focus); }
+  main { max-width: 700px; margin: 0 auto; }
+  .topbar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 12px; margin-bottom: 14px;
   }
   h1 {
-    display: inline-block;
-    margin: 0 0 12px;
-    padding: 8px 18px;
-    border-radius: 10px;
-    background: #ffe600;
-    color: #000000;
-    font-size: 26px;
+    display: inline-block; margin: 0; padding: 8px 16px; border-radius: 10px;
+    background: var(--accent-bg); color: var(--accent-fg);
+    font-size: 1.5rem; font-weight: 700; max-width: 100%;
   }
-  p.lead {
-    margin: 0 0 24px;
-    color: #ffffff;
-    font-size: 18px;
+  h2 {
+    display: inline-block; margin: 0 0 12px; padding: 5px 14px; border-radius: 8px;
+    background: var(--accent-bg); color: var(--accent-fg);
+    font-size: 1.25rem; font-weight: 700; max-width: 100%;
   }
-  ul {
-    list-style: none;
-    padding: 0;
-    margin: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
+  h3 {
+    margin: 18px 0 8px; font-size: 1.1rem; font-weight: 700; color: var(--fg);
+  }
+  html[data-theme="normal"] h3 { color: #0284c7; }
+  p.lead { margin: 0 0 20px; color: var(--fg); font-size: 1rem; }
+  ul.tool-list {
+    list-style: none; padding: 0; margin: 0 0 32px;
+    display: flex; flex-direction: column; gap: 14px;
   }
   a.tool-link {
-    display: block;
-    padding: 18px 20px;
-    border-radius: 12px;
-    border: 2px solid #ffffff;
-    background: #111111;
-    color: #ffffff;
-    text-decoration: none;
+    display: block; padding: 16px 18px; border-radius: 12px;
+    border: 2px solid var(--border); background: var(--card-bg);
+    color: var(--fg); text-decoration: none; max-width: 100%;
   }
-  a.tool-link:focus-visible,
-  a.tool-link:hover {
-    outline: 4px solid #ffe600;
-    outline-offset: 2px;
-    border-color: #ffe600;
+  a.tool-link:focus-visible, a.tool-link:hover {
+    outline: 4px solid var(--focus); outline-offset: 2px; border-color: var(--focus);
   }
   .tool-name {
-    display: inline-block;
-    padding: 3px 12px;
-    border-radius: 8px;
-    background: #ffe600;
-    color: #000000;
-    font-size: 22px;
-    margin-bottom: 8px;
+    display: inline-block; padding: 3px 12px; border-radius: 8px;
+    background: var(--accent-bg); color: var(--accent-fg);
+    font-size: 1.2rem; font-weight: 700; margin-bottom: 8px; max-width: 100%;
   }
-  .tool-desc {
-    display: block;
-    font-size: 17px;
-    color: #ffffff;
+  .tool-desc { display: block; font-size: 1rem; color: var(--muted); }
+  section.shared-box {
+    border: 2px solid var(--border); border-radius: 14px;
+    padding: 18px 16px; background: var(--card-bg);
   }
+  .setting-block {
+    padding: 14px 0; border-top: 1px solid var(--border);
+  }
+  .setting-block:first-of-type { border-top: 0; padding-top: 4px; }
+  label { display: block; margin: 8px 0 6px; font-weight: 700; }
+  input[type="password"], input[type="text"] {
+    width: 100%; max-width: 100%; padding: 12px; border-radius: 10px;
+    border: 2px solid var(--border); background: var(--input-bg); color: var(--input-fg);
+    font-size: 1rem; font-weight: 700;
+  }
+  .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  button {
+    min-height: 46px; padding: 10px 14px; border-radius: 10px;
+    border: 2px solid var(--btn-border); background: var(--btn-bg); color: var(--btn-fg);
+    font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+    max-width: 100%; white-space: normal; text-align: center;
+  }
+  button.primary, button[aria-pressed="true"].choice-btn {
+    background: var(--accent-bg); color: var(--accent-fg); border-color: var(--accent-bg);
+  }
+  button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible {
+    outline: 4px solid var(--focus); outline-offset: 2px;
+  }
+  .status-line { margin: 10px 0 0; font-size: 0.98rem; color: var(--fg); }
+  .note { margin: 6px 0; font-size: 0.95rem; color: var(--muted); }
+  details { margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+  summary { cursor: pointer; font-weight: 700; }
+  a { color: var(--link); }
+  ol { padding-left: 22px; margin: 8px 0 4px; }
+  li { margin: 6px 0; }
 </style>
 </head>
 <body>
-<main>
-  <h1>呆呆工具箱</h1>
-  <p class="lead">點下面任何一個工具就能直接使用，支援手機麥克風、旁白與高對比模式。</p>
-  <nav aria-label="工具清單">
-    <ul>
+<a href="#main" class="skip-link">跳到主要內容</a>
+<div id="a11y-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<main id="main" tabindex="-1">
+  <header class="topbar">
+    <h1>呆呆百寶袋</h1>
+    <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
+  </header>
+
+  <p class="lead">點下面任何一個工具就能直接使用，外觀、字體大小、自動報讀與 Gemini 金鑰都會全站自動同步。</p>
+
+  <nav aria-label="呆呆百寶袋工具清單">
+    <ul class="tool-list">
       <li>
         <a class="tool-link" href="./suishentong.html">
           <span class="tool-name">呆呆隨身通</span>
-          <span class="tool-desc">中英日韓即時語音口譯、按摩接客用語、聽力測驗。</span>
+          <span class="tool-desc">即時口譯、常用句收藏、緊急求助卡與外語練習</span>
         </a>
       </li>
       <li>
         <a class="tool-link" href="./tiku.html">
           <span class="tool-name">呆呆題庫神機</span>
-          <span class="tool-desc">匯入講義出題刷題、模擬考、三段式白話解析。</span>
+          <span class="tool-desc">刷題複習、模擬考計時、錯題本與口訣筆記</span>
+        </a>
+      </li>
+      <li>
+        <a class="tool-link" href="./haoyanli.html">
+          <span class="tool-name">呆呆好眼力</span>
+          <span class="tool-desc">看眼前追問、讀文件書籤與朗讀書櫃</span>
         </a>
       </li>
       <li>
         <a class="tool-link" href="./lanbaiji.html">
           <span class="tool-name">特呆藍白機</span>
-          <span class="tool-desc">象棋、圍棋、撲克、推箱子、數獨、文字闖關共 9 款遊戲與從零教學。</span>
+          <span class="tool-desc">休閒九合一無障礙遊戲機與戰績統計</span>
         </a>
       </li>
     </ul>
   </nav>
+
+  <section id="shared-settings" class="shared-box" aria-labelledby="shared-settings-heading">
+    <h2 id="shared-settings-heading">全站共用設定</h2>
+
+    <div class="setting-block">
+      <h3>Gemini 金鑰（全站只需設定一次）</h3>
+      <p class="note">這裡設定一次，隨身通、題庫神機、好眼力三個工具都會自動共用。</p>
+      <label for="shared-key-input">Gemini 金鑰</label>
+      <input type="password" id="shared-key-input" autocomplete="off" placeholder="貼上 AIza 開頭的金鑰">
+      <div class="btn-row">
+        <button type="button" id="btn-save-shared-key" class="primary">儲存金鑰</button>
+        <button type="button" id="btn-clear-shared-key">清除金鑰</button>
+      </div>
+      <p id="shared-key-status" class="status-line" role="status">全站共用 Gemini 金鑰：尚未設定</p>
+      <details id="shared-key-help">
+        <summary>怎麼拿免費金鑰？（3 步驟）</summary>
+        <ol>
+          <li>打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio 金鑰頁</a>，登入 Google 帳號。</li>
+          <li>按下「Create API key」產生一組免費金鑰並複製。</li>
+          <li>回到這裡貼上金鑰，按「儲存金鑰」就完成了（金鑰只存在這台裝置裡，不會外傳）。</li>
+        </ol>
+      </details>
+    </div>
+
+    <div class="setting-block">
+      <h3>全站外觀模式</h3>
+      <p class="note">預設為黑底高對比，切換後四個工具都會跟著變。</p>
+      <div class="btn-row">
+        <button type="button" id="btn-theme-settings" aria-pressed="true">外觀：高對比（點我切一般）</button>
+      </div>
+    </div>
+
+    <div class="setting-block">
+      <h3>全站字體大小</h3>
+      <p class="note">調整後，百寶袋和四個工具的字體都會一起放大。</p>
+      <div class="btn-row" role="group" aria-label="全站字體大小">
+        <button type="button" class="choice-btn" data-font="normal" aria-pressed="true">標準（100%）</button>
+        <button type="button" class="choice-btn" data-font="large" aria-pressed="false">大字（120%）</button>
+        <button type="button" class="choice-btn" data-font="xlarge" aria-pressed="false">特大（140%）</button>
+      </div>
+      <p id="shared-font-status" class="status-line" role="status">目前字體大小：標準（100%）</p>
+    </div>
+
+    <div class="setting-block">
+      <h3>全站語音自動報讀</h3>
+      <p class="note">預設關閉，避免和手機旁白（TalkBack／VoiceOver）打架。開啟後，題庫神機、好眼力看眼前、藍白機都會自動唸出重點；隨身通的「翻完自動唸給對方聽」維持獨立開關（預設開啟）。</p>
+      <div class="btn-row">
+        <button type="button" id="btn-shared-tts" aria-pressed="false">語音自動報讀：已關閉</button>
+      </div>
+    </div>
+  </section>
 </main>
+
+<script>
+(function () {
+  'use strict';
+  var THEME_KEY = 'daidai_shared_theme';
+  var KEY_STORAGE = 'daidai_shared_gemini_key';
+  var FONT_KEY = 'daidai_shared_font_size';
+  var TTS_KEY = 'daidai_shared_auto_tts';
+
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, String(v)); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+  function announce(msg) {
+    var el = document.getElementById('a11y-live');
+    if (!el) return;
+    el.textContent = '';
+    setTimeout(function () { el.textContent = msg; }, 30);
+  }
+
+  // Auto-migrate legacy Gemini key if shared key is empty
+  function migrateLegacyKey() {
+    var cur = (lsGet(KEY_STORAGE) || '').trim();
+    if (cur) return cur;
+    var legacyKeys = ['daidai-suishentong:geminiKey', 'daidai_lang_v1_geminiKey', 'daidai-quiz-v1:key', 'quiz_gemini_key', 'tr-gemini-key'];
+    for (var i = 0; i < legacyKeys.length; i++) {
+      var raw = lsGet(legacyKeys[i]);
+      if (!raw) continue;
+      var val = raw;
+      try { var parsed = JSON.parse(raw); if (typeof parsed === 'string') val = parsed; } catch (e) {}
+      val = String(val || '').trim();
+      if (val) {
+        lsSet(KEY_STORAGE, val);
+        return val;
+      }
+    }
+    return '';
+  }
+
+  // Theme
+  function getTheme() {
+    var v = lsGet(THEME_KEY);
+    return v === 'normal' ? 'normal' : 'high';
+  }
+  function applyTheme(t, speakIt) {
+    var mode = t === 'normal' ? 'normal' : 'high';
+    document.documentElement.setAttribute('data-theme', mode);
+    lsSet(THEME_KEY, mode);
+    var label = mode === 'high' ? '外觀：高對比（點我切一般）' : '外觀：一般（點我切高對比）';
+    var pressed = mode === 'high' ? 'true' : 'false';
+    ['btn-theme', 'btn-theme-settings'].forEach(function (id) {
+      var b = document.getElementById(id);
+      if (b) { b.textContent = label; b.setAttribute('aria-pressed', pressed); }
+    });
+    if (speakIt) announce(mode === 'high' ? '已切換為高對比模式' : '已切換為一般模式');
+  }
+
+  // Font size
+  var FONT_LABELS = { normal: '標準（100%）', large: '大字（120%）', xlarge: '特大（140%）' };
+  function getFont() {
+    var v = lsGet(FONT_KEY);
+    return (v === 'large' || v === 'xlarge') ? v : 'normal';
+  }
+  function applyFont(f, speakIt) {
+    var mode = (f === 'large' || f === 'xlarge') ? f : 'normal';
+    document.documentElement.setAttribute('data-font-size', mode);
+    lsSet(FONT_KEY, mode);
+    var btns = document.querySelectorAll('[data-font]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].setAttribute('aria-pressed', btns[i].getAttribute('data-font') === mode ? 'true' : 'false');
+    }
+    var st = document.getElementById('shared-font-status');
+    if (st) st.textContent = '目前字體大小：' + FONT_LABELS[mode];
+    if (speakIt) announce('全站字體已改為' + FONT_LABELS[mode]);
+  }
+
+  // Auto TTS
+  function getAutoTts() {
+    return lsGet(TTS_KEY) === 'on' ? 'on' : 'off';
+  }
+  function applyAutoTts(v, speakIt) {
+    var on = v === 'on';
+    lsSet(TTS_KEY, on ? 'on' : 'off');
+    var b = document.getElementById('btn-shared-tts');
+    if (b) {
+      b.textContent = on ? '語音自動報讀：已開啟' : '語音自動報讀：已關閉';
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (speakIt) announce(on ? '全站語音自動報讀已開啟' : '全站語音自動報讀已關閉');
+  }
+
+  // Key status
+  function renderKeyStatus() {
+    var k = (lsGet(KEY_STORAGE) || '').trim();
+    var st = document.getElementById('shared-key-status');
+    if (st) st.textContent = k ? '全站共用 Gemini 金鑰：已設定' : '全站共用 Gemini 金鑰：尚未設定';
+  }
+
+  migrateLegacyKey();
+  applyTheme(getTheme(), false);
+  applyFont(getFont(), false);
+  applyAutoTts(getAutoTts(), false);
+  renderKeyStatus();
+
+  ['btn-theme', 'btn-theme-settings'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', function () {
+      applyTheme(getTheme() === 'high' ? 'normal' : 'high', true);
+    });
+  });
+
+  var fontBtns = document.querySelectorAll('[data-font]');
+  for (var i = 0; i < fontBtns.length; i++) {
+    fontBtns[i].addEventListener('click', function () {
+      applyFont(this.getAttribute('data-font'), true);
+    });
+  }
+
+  document.getElementById('btn-shared-tts').addEventListener('click', function () {
+    applyAutoTts(getAutoTts() === 'on' ? 'off' : 'on', true);
+  });
+
+  document.getElementById('btn-save-shared-key').addEventListener('click', function () {
+    var inp = document.getElementById('shared-key-input');
+    var v = (inp.value || '').trim();
+    if (!v) {
+      announce('請先貼上 Gemini 金鑰');
+      inp.focus();
+      return;
+    }
+    lsSet(KEY_STORAGE, v);
+    inp.value = '';
+    renderKeyStatus();
+    announce('全站共用 Gemini 金鑰已儲存，三個工具都能自動使用');
+  });
+
+  document.getElementById('btn-clear-shared-key').addEventListener('click', function () {
+    lsDel(KEY_STORAGE);
+    document.getElementById('shared-key-input').value = '';
+    renderKeyStatus();
+    announce('已清除全站共用 Gemini 金鑰');
+  });
+})();
+</script>
 </body>
 </html>

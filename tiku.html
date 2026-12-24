@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-Hant" data-theme="normal">
+<html lang="zh-Hant" data-theme="contrast" data-font-size="normal">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆題庫神機</title>
+<title>呆呆題庫神機 v1.3</title>
 <style>
 /* ===== 一般版：柔和護眼淺色 ===== */
 :root {
@@ -213,6 +213,39 @@ details li { margin: 6px 0; }
   .wrap { padding: 8px 8px 40px; }
   button { padding: 8px 12px; }
 }
+
+  /* ===== v1.3 全站統一：天空藍一般模式、字體大小、百寶袋導覽、口訣筆記與模擬考統計 ===== */
+  html, body { max-width: 100%; overflow-x: hidden; }
+  body { overflow-wrap: anywhere; }
+  html[data-font-size="normal"] { font-size: 16px; }
+  html[data-font-size="large"] { font-size: 19.2px; }
+  html[data-font-size="xlarge"] { font-size: 22.4px; }
+  html[data-theme="normal"] {
+    --bg: #f0f9ff; --card: #ffffff; --text: #0369a1; --muted: #075985;
+    --accent: #0284c7; --accent-fg: #ffffff; --border: #38bdf8;
+    --focus: #0284c7;
+  }
+  html[data-theme="normal"] body { background: #f0f9ff; color: #0369a1; }
+  html[data-theme="normal"] h1, html[data-theme="normal"] h2, html[data-theme="normal"] h3 { color: #0284c7; }
+  html[data-theme="normal"] a { color: #0284c7; }
+  .hub-link {
+    display: inline-flex; align-items: center; min-height: 44px; padding: 8px 14px;
+    border-radius: 10px; border: 2px solid currentColor; text-decoration: none; font-weight: 700;
+  }
+  html[data-theme="contrast"] .hub-link { background: #111111; color: #ffe600; border-color: #ffffff; }
+  html[data-theme="normal"] .hub-link { background: #ffffff; color: #0284c7; border-color: #0284c7; }
+  .shared-status-card {
+    border: 2px solid var(--border, #ffe600); border-radius: 12px; padding: 14px; margin: 14px 0;
+  }
+  .q-note-box {
+    margin-top: 14px; padding: 12px; border: 2px dashed var(--border, #ffe600); border-radius: 10px;
+  }
+  .q-note-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
+  .q-note-input { flex: 1 1 200px; min-width: 0; max-width: 100%; }
+  .exam-breakdown {
+    margin: 12px 0; padding: 12px; border: 2px solid var(--border, #ffe600); border-radius: 10px;
+  }
+
 </style>
 </head>
 <body>
@@ -223,7 +256,8 @@ details li { margin: 6px 0; }
 <header class="topbar">
   <h1>呆呆題庫神機</h1>
   <div class="top-opts" role="group" aria-label="外觀與朗讀">
-    <button type="button" id="btn-theme" aria-pressed="false">外觀：一般版</button>
+    <a class="hub-link" href="./index.html">回百寶袋</a>
+    <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
     <button type="button" id="btn-rate">語速：正常</button>
     <button type="button" id="btn-stop">停止朗讀</button>
   </div>
@@ -313,12 +347,19 @@ details li { margin: 6px 0; }
     </div>
     <div id="exam-panel" hidden>
       <div id="exam-setup">
-        <label for="exam-time">計時</label>
+        <label for="exam-count">模擬考題數</label>
+        <select id="exam-count">
+          <option value="10">10 題</option>
+          <option value="20">20 題</option>
+          <option value="50">50 題</option>
+          <option value="all" selected>全部題目</option>
+        </select>
+        <label for="exam-time">限時時間</label>
         <select id="exam-time">
+          <option value="10" selected>10 分鐘</option>
+          <option value="20">20 分鐘</option>
+          <option value="50">50 分鐘</option>
           <option value="0">不限時</option>
-          <option value="15">15 分鐘</option>
-          <option value="30">30 分鐘</option>
-          <option value="60">60 分鐘</option>
         </select>
         <p class="note" id="exam-setup-note"></p>
         <button type="button" id="btn-exam-start" class="primary">開始模擬考</button>
@@ -414,6 +455,13 @@ details li { margin: 6px 0; }
   <p class="note">備份檔是 .json，裡面沒有金鑰。</p>
   <p id="backup-status" class="status" role="status" aria-live="polite"></p>
 
+  <div class="shared-status-card" id="shared-status-card">
+    <p id="shared-key-line">全站共用 Gemini 金鑰：尚未設定</p>
+    <p id="shared-pref-line">全站字體：標準（100%）｜全站語音自動報讀：已關閉</p>
+    <p><a id="link-hub-settings" href="./index.html#shared-settings">去百寶袋設定金鑰與共用偏好</a></p>
+  </div>
+  <details id="offline-key-fallback" hidden>
+    <summary>單機離線開檔專用：在這裡暫存 Gemini 金鑰</summary>
   <h3 id="key-heading" tabindex="-1">Gemini 金鑰</h3>
   <label for="key-input">金鑰</label>
   <input type="password" id="key-input" autocomplete="off" spellcheck="false">
@@ -442,6 +490,7 @@ details li { margin: 6px 0; }
     </ol>
   </details>
 
+  </details>
   <details id="tutorial">
     <summary>新手教學</summary>
     <h3>四個步驟</h3>
@@ -1855,7 +1904,8 @@ var PdfText = (function () {
 
   /* ---------- 播報與朗讀 ---------- */
   // v1.2：自動朗讀預設關閉，避免和手機旁白一起出聲
-  var speechOn = lsGet(LS.speech, '0') === '1';
+  var sharedTts = lsGet('daidai_shared_auto_tts', '');
+  var speechOn = sharedTts ? (sharedTts === 'on') : (lsGet(LS.speech, '0') === '1');
   var rateMode = lsGet(LS.rate, 'normal');
   if (['slow', 'normal', 'fast'].indexOf(rateMode) < 0) rateMode = 'normal';
   var RATE = { slow: 0.7, normal: 1.0, fast: 1.25 };
@@ -1921,7 +1971,7 @@ var PdfText = (function () {
   }
   function setSpeechOn(on) {
     speechOn = !!on;
-    lsSet(LS.speech, speechOn ? '1' : '0');
+    lsSet(LS.speech, speechOn ? '1' : '0'); lsSet('daidai_shared_auto_tts', speechOn ? 'on' : 'off'); if (window.__tikuSyncSharedStatus) window.__tikuSyncSharedStatus();
     if (!speechOn) stopSpeak();
     applySpeechButtons();
     announce('自動朗讀' + (speechOn ? '開' : '關'));
@@ -1944,11 +1994,14 @@ var PdfText = (function () {
   $('btn-stop').addEventListener('click', function () { stopSpeak(); announce('已停止朗讀'); });
 
   /* ---------- 外觀 ---------- */
-  var theme = lsGet(LS.theme, 'normal') === 'contrast' ? 'contrast' : 'normal';
+  var sharedTheme = lsGet('daidai_shared_theme', '');
+  var theme = sharedTheme === 'normal' ? 'normal' : 'contrast';
   function applyTheme() {
     document.documentElement.setAttribute('data-theme', theme);
+    lsSet('daidai_shared_theme', theme === 'contrast' ? 'high' : 'normal');
+    lsSet(LS.theme, theme);
     var b = $('btn-theme');
-    b.textContent = theme === 'contrast' ? '外觀：黑底高對比' : '外觀：一般版';
+    b.textContent = theme === 'contrast' ? '外觀：高對比（點我切一般）' : '外觀：一般（點我切高對比）';
     b.setAttribute('aria-pressed', theme === 'contrast' ? 'true' : 'false');
     var meta = document.querySelector('meta[name="color-scheme"]');
     if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'color-scheme'); document.head.appendChild(meta); }
@@ -1956,9 +2009,8 @@ var PdfText = (function () {
   }
   $('btn-theme').addEventListener('click', function () {
     theme = theme === 'contrast' ? 'normal' : 'contrast';
-    lsSet(LS.theme, theme);
     applyTheme();
-    announce('已換成' + (theme === 'contrast' ? '黑底高對比' : '一般版'));
+    announce(theme === 'contrast' ? '已切換為高對比模式' : '已切換為一般模式');
   });
 
   /* ---------- 分頁 ---------- */
@@ -2330,7 +2382,13 @@ var PdfText = (function () {
   var SAVE_ORDER = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
   var QUALITY_ORDER = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
   var MODEL_PREFS = ['auto_save', 'auto_quality'].concat(SAVE_ORDER);
-  function getKey() { return (lsGet(LS.key, '') || '').trim(); }
+  function getKey() {
+    var shared = (lsGet('daidai_shared_gemini_key', '') || '').trim();
+    if (shared) return shared;
+    var legacy = (lsGet(LS.key, '') || '').trim();
+    if (legacy) { lsSet('daidai_shared_gemini_key', legacy); return legacy; }
+    return '';
+  }
   // v1.2：預設省額度優先；舊版存的 auto 當作 auto_save
   function getModelPref() {
     var m = lsGet(LS.model, 'auto_save') || 'auto_save';
@@ -2630,6 +2688,47 @@ var PdfText = (function () {
       return q.type === 'tf' ? t : (k + '. ' + t);
     }).join('、');
   }
+  
+  /* ---------- v1.3 單題口訣筆記 ---------- */
+  var NOTES_KEY = 'daidai_tiku_notes';
+  function loadQNotes() {
+    try { var v = localStorage.getItem(NOTES_KEY); var o = v ? JSON.parse(v) : {}; return (o && typeof o === 'object') ? o : {}; } catch (e) { return {}; }
+  }
+  function saveQNotes(obj) {
+    try { localStorage.setItem(NOTES_KEY, JSON.stringify(obj || {})); } catch (e) {}
+  }
+  function getQNote(qid) {
+    var all = loadQNotes();
+    return typeof all[qid] === 'string' ? all[qid] : '';
+  }
+  function setQNote(qid, text) {
+    var all = loadQNotes();
+    var clean = String(text || '').trim();
+    if (clean) all[qid] = clean; else delete all[qid];
+    saveQNotes(all);
+  }
+  function appendQNoteBox(card, q) {
+    var box = el('div', { class: 'q-note-box' });
+    var nid = 'qnote-' + q.id;
+    box.appendChild(el('label', { for: nid }, '我的口訣筆記'));
+    var row = el('div', { class: 'q-note-row' });
+    var inp = el('input', { type: 'text', id: nid, class: 'q-note-input', placeholder: '寫一句自己的記憶口訣…' });
+    inp.value = getQNote(q.id);
+    var btn = el('button', { type: 'button', class: 'q-note-save' }, '存筆記');
+    var st = el('p', { class: 'note q-note-status', role: 'status', 'aria-live': 'polite' }, inp.value ? ('已存口訣：' + inp.value) : '');
+    btn.addEventListener('click', function () {
+      setQNote(q.id, inp.value);
+      var cur = getQNote(q.id);
+      st.textContent = cur ? ('已存口訣：' + cur) : '已清除這題口訣筆記。';
+      announce(cur ? ('已儲存這題口訣筆記：' + cur) : '已清除這題口訣筆記');
+    });
+    row.appendChild(inp);
+    row.appendChild(btn);
+    box.appendChild(row);
+    box.appendChild(st);
+    card.appendChild(box);
+  }
+
   function questionSpeech(q, num) {
     var s = (num ? '第 ' + num + ' 題，' : '') + TYPES[q.type] + '。' + q.stem;
     if (q.type !== 'short') {
@@ -3029,6 +3128,7 @@ var PdfText = (function () {
     } else if (ctx.mode === 'quiz') {
       addNav();
     }
+    appendQNoteBox(card, q);
     box.appendChild(card);
     return card;
   }
@@ -3393,7 +3493,13 @@ var PdfText = (function () {
     var b = currentBank();
     if (!b || !b.questions.length) return;
     var lim = parseInt($('exam-time').value, 10) || 0;
-    startExam(b.questions.map(function (q) { return q.id; }), lim);
+    var cntVal = ($('exam-count') && $('exam-count').value) || 'all';
+    var allIds = b.questions.map(function (q) { return q.id; });
+    if (cntVal !== 'all') {
+      var n = parseInt(cntVal, 10) || allIds.length;
+      allIds = allIds.slice(0, Math.min(n, allIds.length));
+    }
+    startExam(allIds, lim);
   });
 
   function renderExamCard() {
@@ -3560,7 +3666,30 @@ var PdfText = (function () {
     if (r.timeUp) res.appendChild(el('p', null, '時間到，已自動交卷。'));
     var score = r.total ? Math.round(r.right / r.total * 100) : 0;
     res.appendChild(el('p', { class: 'exam-score', id: 'exam-score' }, '總分 ' + score + ' 分'));
-    res.appendChild(el('p', { id: 'exam-score-detail' }, '答對 ' + r.right + ' 題，共 ' + r.total + ' 題，答錯 ' + (r.total - r.right) + ' 題。'));
+    var acc = r.total ? Math.round(r.right / r.total * 100) : 0;
+    res.appendChild(el('p', { id: 'exam-score-detail' }, '答對 ' + r.right + ' 題，共 ' + r.total + ' 題，正確率 ' + acc + '%，答錯 ' + (r.total - r.right) + ' 題。'));
+    // 各類別／題型錯題統計
+    var byCat = {};
+    list.forEach(function (x) {
+      var cat = x.q.category || TYPES[x.q.type] || '綜合';
+      if (!byCat[cat]) byCat[cat] = { total: 0, wrong: 0 };
+      byCat[cat].total++;
+      if (r.wrongIds.indexOf(x.q.id) >= 0) byCat[cat].wrong++;
+    });
+    var catKeys = Object.keys(byCat).sort(function (a, c) { return byCat[c].wrong - byCat[a].wrong; });
+    var bd = el('div', { class: 'exam-breakdown', id: 'exam-weak-breakdown' });
+    bd.appendChild(el('h3', null, '各類題目強弱分析'));
+    if (catKeys.length && byCat[catKeys[0]].wrong > 0) {
+      bd.appendChild(el('p', null, '錯最多的是「' + catKeys[0] + '」（錯 ' + byCat[catKeys[0]].wrong + ' / ' + byCat[catKeys[0]].total + ' 題）。'));
+    } else {
+      bd.appendChild(el('p', null, '太棒了！各類題目全部答對！'));
+    }
+    var ulBd = el('ul');
+    catKeys.forEach(function (ck) {
+      ulBd.appendChild(el('li', null, ck + '：共 ' + byCat[ck].total + ' 題，答錯 ' + byCat[ck].wrong + ' 題'));
+    });
+    bd.appendChild(ulBd);
+    res.appendChild(bd);
     var row = el('div', { class: 'nav-row' });
     var again = el('button', { type: 'button', class: 'primary', id: 'btn-exam-again' }, '重新考一次');
     again.addEventListener('click', function () {
@@ -3581,6 +3710,22 @@ var PdfText = (function () {
       announce('開始練這次模擬考的錯題，共 ' + items.length + ' 題');
     });
     row.appendChild(wrongOnly);
+    var addAllWrong = el('button', { type: 'button', id: 'btn-exam-add-all-wrong' }, '把這次錯題全部加入錯題本');
+    addAllWrong.disabled = !r.wrongIds.length;
+    addAllWrong.addEventListener('click', function () {
+      if (!r.wrongIds.length) return;
+      r.wrongIds.forEach(function (id) {
+        var x = findQ(b, id);
+        if (x && x.q) {
+          if (!x.q.rec) x.q.rec = { answered: true, correct: false, wrongCount: 1, inWrong: true };
+          else x.q.rec.inWrong = true;
+        }
+      });
+      saveData();
+      announce('已把這次模擬考答錯的 ' + r.wrongIds.length + ' 題全部加入錯題本');
+      addAllWrong.textContent = '已全部加入錯題本（' + r.wrongIds.length + ' 題）';
+    });
+    row.appendChild(addAllWrong);
     var back = el('button', { type: 'button', id: 'btn-exam-back' }, '回練習模式');
     back.addEventListener('click', function () { setQuizMode('practice', true); });
     row.appendChild(back);
@@ -3797,6 +3942,7 @@ var PdfText = (function () {
       version: 1,
       exportedAt: new Date().toISOString(),
       currentBankId: data.currentBankId,
+      notes: loadQNotes(),
       banks: banks.map(function (b) {
         return {
           id: b.id, name: b.name, lectureText: b.lectureText, createdAt: b.createdAt, updatedAt: b.updatedAt,
@@ -3837,7 +3983,7 @@ var PdfText = (function () {
       var text = decodeTxt(await f.arrayBuffer());
       var j = JSON.parse(text);
       var banks = null;
-      if (j && j.format === 'daidai-quiz-bank' && Array.isArray(j.banks)) banks = j.banks;
+      if (j && j.format === 'daidai-quiz-bank' && Array.isArray(j.banks)) { banks = j.banks; if (j.notes && typeof j.notes === 'object') { var curN = loadQNotes(); Object.keys(j.notes).forEach(function (nk) { if (typeof j.notes[nk] === 'string' && j.notes[nk].trim()) curN[nk] = j.notes[nk].trim(); }); saveQNotes(curN); } }
       else if (Array.isArray(j)) banks = j;
       else if (j && Array.isArray(j.questions)) banks = [j];
       if (!banks) throw new Error('這不是題庫備份檔。');
@@ -3969,6 +4115,39 @@ var PdfText = (function () {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  /* ---------- v1.3 全站共用字體與設定狀態同步 ---------- */
+  (function initTikuV13() {
+    var FONT_LABELS = { normal: '標準（100%）', large: '大字（120%）', xlarge: '特大（140%）' };
+    var f = lsGet('daidai_shared_font_size', 'normal');
+    if (f !== 'large' && f !== 'xlarge') f = 'normal';
+    document.documentElement.setAttribute('data-font-size', f);
+
+    function syncSharedStatus() {
+      var has = !!getKey();
+      var kl = $('shared-key-line');
+      if (kl) kl.textContent = '全站共用 Gemini 金鑰：' + (has ? '已設定' : '尚未設定');
+      var pl = $('shared-pref-line');
+      if (pl) pl.textContent = '全站字體：' + FONT_LABELS[f] + '｜全站語音自動報讀：' + (speechOn ? '已開啟' : '已關閉');
+      var fb = $('offline-key-fallback');
+      if (fb) fb.hidden = (location.protocol !== 'file:');
+    }
+    window.__tikuSyncSharedStatus = syncSharedStatus;
+    syncSharedStatus();
+
+    var btnSave = $('btn-save-key');
+    if (btnSave) btnSave.addEventListener('click', function () {
+      var k = (lsGet(LS.key, '') || '').trim();
+      if (k) lsSet('daidai_shared_gemini_key', k);
+      syncSharedStatus();
+    });
+    var btnClr = $('btn-clear-key');
+    if (btnClr) btnClr.addEventListener('click', function () {
+      lsDel('daidai_shared_gemini_key');
+      syncSharedStatus();
+    });
+  })();
+
 })();
 </script>
 </body>
