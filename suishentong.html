@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆隨身通 v1.0</title>
+<title>呆呆隨身通 v1.1</title>
 <style>
 /* ===== 一般版 ===== */
 :root {
@@ -136,6 +136,10 @@ input[type="file"].hidden-file { position: absolute; width: 1px; height: 1px; op
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
 .note { color: var(--muted); }
 .status { margin: 8px 0; }
+.status:empty { margin: 0; }
+#panel-ai h2 { margin: 6px 0; }
+#panel-ai .big-btn { margin: 6px 0; }
+#panel-ai .field-label { margin: 4px 0 2px; }
 .box { border-left: 6px solid var(--line); padding: 4px 0 4px 12px; margin: 10px 0; }
 
 .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; border-bottom: 2px solid var(--line); padding-bottom: 8px; }
@@ -196,7 +200,10 @@ html[data-theme="contrast"] .q-tag { border-color: #ffe600; color: #ffffff; }
 
 /* 口譯 */
 .big-btn { display: block; width: 100%; max-width: 32em; min-height: 72px; font-size: 1.2em; font-weight: 700; text-align: left; padding: 12px 16px; margin: 8px 0; }
-.interp-result { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 3px solid var(--line); }
+.interp-result { margin: 10px 0; padding: 6px 12px 8px; border-radius: 10px; border: 2px solid var(--line); }
+.interp-result h3 { margin: 4px 0; }
+.again-btn { font-size: 1.1em; font-weight: 700; min-height: 56px; padding: 10px 18px; }
+#btn-auto-speak { margin: 4px 0 8px; }
 .interp-result .big-out { font-size: 1.9em; font-weight: 700; line-height: 1.35; margin: 4px 0; }
 ul.list { list-style: none; padding: 0; margin: 8px 0; }
 ul.list > li { border-top: 2px solid var(--line); padding: 8px 0; }
@@ -279,7 +286,20 @@ html[data-theme="contrast"] a { color: #ffe600; }
 
   <button type="button" id="btn-me-speak" class="big-btn primary" aria-pressed="false">我講中文（翻給對方聽）</button>
   <button type="button" id="btn-them-speak" class="big-btn primary" aria-pressed="false">對方講外語（翻給我聽）</button>
+  <div id="interp-result" class="interp-result" role="region" aria-labelledby="interp-result-h">
+    <h3 id="interp-result-h">翻譯結果</h3>
+    <p id="interp-src" class="note" hidden></p>
+    <p id="interp-out" class="big-out">翻譯好的話會顯示在這裡。</p>
+    <p id="interp-read" class="note" hidden></p>
+    <div class="row" id="interp-result-btns" hidden>
+      <button type="button" id="btn-interp-again" class="again-btn">再唸一次給對方聽</button>
+      <button type="button" id="btn-interp-slow">慢速唸</button>
+    </div>
+  </div>
   <p id="interp-listen-status" class="status" role="status" aria-live="polite"></p>
+  <p id="interp-status" class="status" role="status" aria-live="polite"></p>
+
+  <button type="button" id="btn-auto-speak" aria-pressed="true">翻完自動唸給對方聽：已開啟</button>
 
   <div class="type-row">
     <label for="type-text" class="sr-only">打字翻譯</label>
@@ -289,18 +309,6 @@ html[data-theme="contrast"] a { color: #ffe600; }
       <button type="button" id="btn-them-type">翻成中文給我</button>
     </div>
   </div>
-
-  <div id="interp-result" class="interp-result" role="region" aria-labelledby="interp-result-h" hidden>
-    <h3 id="interp-result-h">翻譯結果</h3>
-    <p id="interp-src" class="note"></p>
-    <p id="interp-out" class="big-out"></p>
-    <p id="interp-read" class="note"></p>
-    <div class="row">
-      <button type="button" id="btn-interp-again">再唸一次</button>
-      <button type="button" id="btn-interp-slow">慢速唸</button>
-    </div>
-  </div>
-  <p id="interp-status" class="status" role="status" aria-live="polite"></p>
 
   <h3 id="quick-h">常用接客句</h3>
   <div id="quick-list" class="quick-list" role="group" aria-labelledby="quick-h"></div>
@@ -678,7 +686,7 @@ var QUICK = [
     theme: P + 'theme', rate: P + 'rate', lang: P + 'lang', tab: P + 'tab',
     key: P + 'geminiKey', model: P + 'model', partner: P + 'partner',
     talkMode: P + 'talkMode', cat: P + 'cat', custom: P + 'custom',
-    quiz: P + 'quiz.', log: P + 'interpLog'
+    quiz: P + 'quiz.', log: P + 'interpLog', autoSpeak: P + 'autoSpeak'
   };
   function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -721,30 +729,68 @@ var QUICK = [
     try { window.speechSynthesis.addEventListener('voiceschanged', function () { voiceCache = {}; }); } catch (e) { /* 忽略 */ }
   }
   var speakToken = 0;
-  function stopSpeak() {
+  var heldUtter = [];      // 保留正在唸的句子，避免手機瀏覽器中途把它清掉
+  var speechUnlocked = false;
+  var unlockUtter = null;  // 解鎖用的無聲句子
+  var recBusy = false;     // 語音辨識進行中（手機麥克風還開著時唸不出聲音）
+  var recEndedAt = 0;
+  function ssBusy() {
+    try { return !!(window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)); } catch (e) { return false; }
+  }
+  function ssResume() {
+    try { if (window.speechSynthesis && window.speechSynthesis.paused) window.speechSynthesis.resume(); } catch (e) { /* 忽略 */ }
+  }
+  // 手機（iPhone Safari、Android Chrome）要在使用者按下按鈕的當下先「打開」朗讀，之後翻譯完成才能自動唸出來
+  function unlockSpeechSynthesis() {
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') return;
+    ssResume();
+    if (speechUnlocked) return;
+    speechUnlocked = true;
+    if (ssBusy()) return;
+    try {
+      var u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      unlockUtter = u;
+      u.onend = u.onerror = function () { if (unlockUtter === u) unlockUtter = null; };
+      heldUtter.push(u);
+      window.speechSynthesis.speak(u);
+    } catch (e) { /* 忽略 */ }
+  }
+  function stopSpeak(keepUnlock) {
     speakToken++;
-    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
+    // 剛解鎖的無聲句子還在唸時不要 cancel，手機上 cancel 後緊接著的朗讀可能被吃掉
+    var onlyUnlock = keepUnlock && unlockUtter && heldUtter.length === 1 && heldUtter[0] === unlockUtter;
+    heldUtter = onlyUnlock ? [unlockUtter] : [];
+    if (!onlyUnlock) unlockUtter = null;
+    if (!onlyUnlock && window.speechSynthesis && ssBusy()) { try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
   }
   // 依序唸出 [{text, lang, rate}]；lang 是 en/ja/ko/zh
   function speakSeq(items, onDone) {
     if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') { if (onDone) onDone(); return; }
-    stopSpeak();
+    stopSpeak(true);
     var token = speakToken;
     items = items.filter(function (it) { return it && it.text; });
     var i = 0;
     function next() {
       if (token !== speakToken) return;
-      if (i >= items.length) { if (onDone) onDone(); return; }
+      if (i >= items.length) { heldUtter = unlockUtter ? [unlockUtter] : []; if (onDone) onDone(); return; }
       var it = items[i++];
+      say(it);
+    }
+    function say(it) {
+      if (token !== speakToken) return;
       try {
+        ssResume();
         var u = new SpeechSynthesisUtterance(String(it.text));
         var code = LANG_CODE[it.lang] || 'zh-TW';
         u.lang = code;
         u.rate = it.rate || RATE[rateMode] || 1;
-        var v = pickVoice(code);
-        if (v) u.voice = v;
+        var v = null;
+        try { v = pickVoice(code); } catch (e) { v = null; }
+        if (v) { try { u.voice = v; } catch (e) { /* 沒有語音時直接用 lang */ } }
         u.onend = next;
         u.onerror = next;
+        heldUtter.push(u);
         window.speechSynthesis.speak(u);
       } catch (e) { next(); }
     }
@@ -1045,6 +1091,7 @@ var QUICK = [
       announce(statusEl.textContent);
       return false;
     }
+    unlockSpeechSynthesis();
     if (activeRec) {
       var same = activeBtn === btn;
       try { activeRec.stop(); } catch (e) { /* 忽略 */ }
@@ -1077,16 +1124,19 @@ var QUICK = [
         announce(statusEl.textContent);
       };
       rec.onend = function () {
+        recBusy = false; recEndedAt = Date.now();
         if (activeRec === rec) { activeRec = null; activeBtn = null; }
         resetBtn(btn, label);
         if (!got && /聆聽中/.test(statusEl.textContent)) { statusEl.textContent = '沒聽到聲音，請再按一次。'; }
       };
       rec.start();
+      recBusy = true;
       btn.textContent = '聆聽中…'; btn.setAttribute('aria-pressed', 'true');
       statusEl.textContent = prompt || '聆聽中，請說話。';
       announce(statusEl.textContent);
       return true;
     } catch (e) {
+      recBusy = false;
       activeRec = null; activeBtn = null;
       resetBtn(btn, label);
       statusEl.textContent = '這個瀏覽器不能用語音輸入，請改用打字，或換 Chrome 再試。';
@@ -1428,7 +1478,7 @@ var QUICK = [
     clear(box);
     QUICK.forEach(function (q, i) {
       var b = el('button', { type: 'button', 'data-qi': String(i), 'aria-pressed': 'false' }, q.zh);
-      b.addEventListener('click', function () { playQuick(i); });
+      b.addEventListener('click', function () { unlockSpeechSynthesis(); playQuick(i); });
       box.appendChild(b);
     });
   }
@@ -1439,11 +1489,28 @@ var QUICK = [
   }
   function showResult(src, out, outLang, read) {
     $('interp-result').hidden = false;
-    $('interp-src').textContent = src;
+    $('interp-src').textContent = src; $('interp-src').hidden = !src;
     $('interp-out').textContent = out;
     $('interp-out').setAttribute('lang', outLang);
-    $('interp-read').textContent = read || '';
+    $('interp-read').textContent = read || ''; $('interp-read').hidden = !read;
+    $('interp-result-btns').hidden = false;
   }
+
+  /* 翻完自動唸：預設開啟，記住選擇 */
+  var autoSpeak = lsGet(LS.autoSpeak, '1') !== '0';
+  function showAutoSpeak() {
+    var b = $('btn-auto-speak');
+    b.textContent = '翻完自動唸給對方聽：' + (autoSpeak ? '已開啟' : '已關閉');
+    b.setAttribute('aria-pressed', autoSpeak ? 'true' : 'false');
+  }
+  $('btn-auto-speak').addEventListener('click', function () {
+    unlockSpeechSynthesis();
+    autoSpeak = !autoSpeak;
+    lsSet(LS.autoSpeak, autoSpeak ? '1' : '0');
+    showAutoSpeak();
+    announce(this.textContent);
+  });
+  showAutoSpeak();
   function playQuick(i) {
     var q = QUICK[i];
     quickCurrent = i;
@@ -1480,6 +1547,22 @@ var QUICK = [
   }
   $('btn-interp-clear').addEventListener('click', function () { interpLog = []; lsDel(LS.log); renderLog(); announce('已清除口譯紀錄'); });
 
+  // 用語音說話後自動翻譯：等手機聽完、麥克風關好再唸，避免唸不出聲音；其他按鈕照舊立刻唸
+  function speakAfterListening(items) {
+    var token = speakToken;
+    var tries = 0;
+    (function later() {
+      if (recBusy && tries++ < 20) { setTimeout(later, 150); return; }
+      var gap = recEndedAt && Date.now() - recEndedAt < 350 ? 350 - (Date.now() - recEndedAt) : 0;
+      if (gap === 0 && tries === 0) { speakSeq(items); return; }
+      setTimeout(function () {
+        // 等待期間如果使用者按了停止朗讀或別的朗讀，就不再插播
+        if (token !== speakToken) return;
+        speakSeq(items);
+      }, gap);
+    })();
+  }
+
   var interpBusy = false;
   async function translate(dir, text) {
     text = String(text || '').trim();
@@ -1504,9 +1587,14 @@ var QUICK = [
       lastInterp = { dir: dir, src: text, out: out, to: to, lang: dir === 'me' ? to : 'zh' };
       quickCurrent = -1; renderQuick();
       showResult((dir === 'me' ? '我說：' : '對方說：') + text, out, dir === 'me' ? to : 'zh', '');
-      $('interp-status').textContent = dir === 'me' ? '已翻成' + LANG_NAME[to] + '，唸給對方聽。' : '已翻成中文，唸給你聽。';
-      announce($('interp-status').textContent + out);
-      speakSeq([{ text: out, lang: dir === 'me' ? to : 'zh' }]);
+      if (autoSpeak) {
+        $('interp-status').textContent = dir === 'me' ? '已翻成' + LANG_NAME[to] + '，唸給對方聽。' : '已翻成中文，唸給你聽。';
+        announce($('interp-status').textContent + out);
+        speakAfterListening([{ text: out, lang: dir === 'me' ? to : 'zh' }]);
+      } else {
+        $('interp-status').textContent = (dir === 'me' ? '已翻成' + LANG_NAME[to] : '已翻成中文') + '。要聽的話，按「再唸一次給對方聽」。';
+        announce($('interp-status').textContent + out);
+      }
       addLog(lastInterp);
     } catch (e) {
       $('interp-status').textContent = (e && e.message) || '翻譯失敗，請再試一次。';
@@ -1521,18 +1609,20 @@ var QUICK = [
     return true;
   }
   $('btn-me-speak').addEventListener('click', function () {
+    unlockSpeechSynthesis();
     if (needKey($('interp-listen-status'))) return;
     listen('zh-TW', this, '我講中文（翻給對方聽）', $('interp-listen-status'), function (t) { $('interp-listen-status').textContent = '聽到：' + t; translate('me', t); }, '聆聽中，請說中文。說完會自動翻譯。');
   });
   $('btn-them-speak').addEventListener('click', function () {
+    unlockSpeechSynthesis();
     if (needKey($('interp-listen-status'))) return;
     listen(LANG_CODE[partner], this, '對方講外語（翻給我聽）', $('interp-listen-status'), function (t) { $('interp-listen-status').textContent = '聽到：' + t; translate('them', t); }, '聆聽中，請對方說' + LANG_NAME[partner] + '。說完會自動翻譯。');
   });
-  $('btn-me-type').addEventListener('click', function () { if (needKey($('interp-status'))) return; translate('me', $('type-text').value); });
-  $('btn-them-type').addEventListener('click', function () { if (needKey($('interp-status'))) return; translate('them', $('type-text').value); });
+  $('btn-me-type').addEventListener('click', function () { unlockSpeechSynthesis(); if (needKey($('interp-status'))) return; translate('me', $('type-text').value); });
+  $('btn-them-type').addEventListener('click', function () { unlockSpeechSynthesis(); if (needKey($('interp-status'))) return; translate('them', $('type-text').value); });
   $('type-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('btn-me-type').click(); } });
-  $('btn-interp-again').addEventListener('click', function () { if (lastInterp) speakSeq([{ text: lastInterp.out, lang: lastInterp.lang }]); });
-  $('btn-interp-slow').addEventListener('click', function () { if (lastInterp) speakSeq([{ text: lastInterp.out, lang: lastInterp.lang, rate: 0.7 }]); });
+  $('btn-interp-again').addEventListener('click', function () { unlockSpeechSynthesis(); if (lastInterp) speakSeq([{ text: lastInterp.out, lang: lastInterp.lang }]); });
+  $('btn-interp-slow').addEventListener('click', function () { unlockSpeechSynthesis(); if (lastInterp) speakSeq([{ text: lastInterp.out, lang: lastInterp.lang, rate: 0.7 }]); });
 
   var chat = [];
   var chatBusy = false;
