@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆隨身通 v1.1</title>
+<title>呆呆隨身通 v1.2</title>
 <style>
 /* ===== 一般版 ===== */
 :root {
@@ -1092,9 +1092,12 @@ var QUICK = [
       return false;
     }
     unlockSpeechSynthesis();
+    if (audioSess) stopAudioRecord(false);
     if (activeRec) {
       var same = activeBtn === btn;
-      try { activeRec.stop(); } catch (e) { /* 忽略 */ }
+      var old = activeRec;
+      old.__cancel = same;   // 再按一次同一顆：停止，不送出
+      try { old.stop(); } catch (e) { /* 忽略 */ }
       activeRec = null;
       if (activeBtn) { resetBtn(activeBtn, activeBtn.getAttribute('data-label') || label); }
       activeBtn = null;
@@ -1106,34 +1109,52 @@ var QUICK = [
       activeRec = rec; activeBtn = btn;
       btn.setAttribute('data-label', label);
       rec.lang = code;
-      rec.interimResults = false;
+      rec.interimResults = true;   // 即時收字：短句沒有最終結果時，用最後聽到的字
       rec.continuous = false;
-      var got = false;
-      rec.onresult = function (ev) {
-        var t = '';
-        try { var rs = ev.results; for (var i = 0; i < rs.length; i++) if (rs[i] && rs[i][0]) t += rs[i][0].transcript || ''; } catch (e) { t = ''; }
-        t = t.trim();
-        if (!t) return;
+      var got = false, lastInterim = '';
+      function deliver(t) {
+        if (got || !t) return;
         got = true;
+        recBusy = false; recEndedAt = Date.now();
         onText(t);
+      }
+      rec.onresult = function (ev) {
+        var fin = '', mid = '';
+        try {
+          var rs = ev.results;
+          for (var i = 0; i < rs.length; i++) {
+            if (!rs[i] || !rs[i][0]) continue;
+            var piece = rs[i][0].transcript || '';
+            if (rs[i].isFinal === false) mid += piece; else fin += piece;
+          }
+        } catch (e) { fin = ''; mid = ''; }
+        if (mid.trim()) lastInterim = mid.trim();
+        fin = fin.trim();
+        if (fin) deliver(fin);
       };
       rec.onerror = function (ev) {
         var err = ev && ev.error;
         if (err === 'aborted') return;
-        statusEl.textContent = (err === 'not-allowed' || err === 'service-not-allowed') ? '沒有麥克風權限，請允許麥克風，或改用打字。' : '沒聽清楚，請再按一次。';
+        if (err === 'no-speech' && lastInterim) return;   // 結束時會用最後聽到的字
+        if (err === 'no-speech') statusEl.textContent = '沒聽到聲音，請靠近麥克風再試一次。';
+        else if (err === 'language-not-supported') statusEl.textContent = '手機不支援這個語言的內建辨識，請改用打字或換瀏覽器。';
+        else if (err === 'not-allowed' || err === 'service-not-allowed') statusEl.textContent = '沒有麥克風權限，請允許麥克風，或改用打字。';
+        else if (err === 'network') statusEl.textContent = '語音辨識連不上網路，請檢查網路後再試。';
+        else statusEl.textContent = '沒聽清楚，請再按一次。';
         announce(statusEl.textContent);
       };
       rec.onend = function () {
         recBusy = false; recEndedAt = Date.now();
         if (activeRec === rec) { activeRec = null; activeBtn = null; }
         resetBtn(btn, label);
+        if (!got && !rec.__cancel && lastInterim) { deliver(lastInterim); return; }
         if (!got && /聆聽中/.test(statusEl.textContent)) { statusEl.textContent = '沒聽到聲音，請再按一次。'; }
       };
       rec.start();
       recBusy = true;
       btn.textContent = '聆聽中…'; btn.setAttribute('aria-pressed', 'true');
       statusEl.textContent = prompt || '聆聽中，請說話。';
-      announce(statusEl.textContent);
+      // 開始收音時不播報，避免手機旁白的聲音被麥克風收進去
       return true;
     } catch (e) {
       recBusy = false;
@@ -1144,6 +1165,202 @@ var QUICK = [
       return false;
     }
   }
+
+  /* ---------- 對方講外語：直接錄音，交給 Gemini 聽懂並翻成中文 ---------- */
+  var audioSess = null;
+  var AUDIO_START_DELAY = 250;   // 等按鈕文字更新、旁白說完再開始錄
+  var AUDIO_SILENCE_MS = 2500;   // 對方說完停 2.5 秒就自動送出
+  var AUDIO_MAX_MS = 20000;      // 最多錄 20 秒
+  var AUDIO_MIN_MS = 400;        // 錄不到 0.4 秒當作沒錄到
+  var AUDIO_RMS = 0.02;
+  function canRecordAudio() {
+    try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder === 'function'); } catch (e) { return false; }
+  }
+  function pickAudioMime() {
+    var list = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
+    for (var i = 0; i < list.length; i++) {
+      try { if (typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(list[i])) return list[i]; } catch (e) { /* 換下一個 */ }
+    }
+    return '';
+  }
+  function cleanAudioMime(m) {
+    m = String(m || '').split(';')[0].trim().toLowerCase();
+    return m || 'audio/webm';
+  }
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      try {
+        var fr = new FileReader();
+        fr.onload = function () { var t = String(fr.result || ''); var k = t.indexOf('base64,'); resolve(k >= 0 ? t.slice(k + 7) : t); };
+        fr.onerror = function () { reject(new Error('錄音讀取失敗，請再試一次。')); };
+        fr.readAsDataURL(blob);
+      } catch (e) { reject(new Error('錄音讀取失敗，請再試一次。')); }
+    });
+  }
+  function releaseAudio(sess) {
+    if (!sess) return;
+    clearTimeout(sess.startTimer); clearTimeout(sess.maxTimer); clearInterval(sess.meter);
+    try { if (sess.stream) sess.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* 忽略 */ }
+    try { if (sess.actx && sess.actx.state !== 'closed') sess.actx.close(); } catch (e) { /* 忽略 */ }
+    sess.stream = null;
+  }
+  function resetAudioBtn() {
+    var b = $('btn-them-speak');
+    b.textContent = '對方講外語（翻給我聽）'; b.setAttribute('aria-pressed', 'false');
+  }
+  // send=true：把錄到的送去翻譯；false：直接丟掉（例如改按別的按鈕）
+  function stopAudioRecord(send) {
+    var sess = audioSess;
+    if (!sess || sess.stopping) return;
+    sess.stopping = true;
+    audioSess = null;
+    sess.send = !!send;
+    resetAudioBtn();
+    if (sess.recorder && sess.recorder.state !== 'inactive') {
+      try { sess.recorder.stop(); return; } catch (e) { /* 往下收尾 */ }
+    }
+    finishAudio(sess, null);
+  }
+  function startMeter(sess) {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (typeof AC !== 'function' || !sess.stream) return;
+      var actx = new AC();
+      sess.actx = actx;
+      try { if (actx.state === 'suspended' && actx.resume) actx.resume(); } catch (e) { /* 忽略 */ }
+      var src = actx.createMediaStreamSource(sess.stream);
+      var an = actx.createAnalyser();
+      an.fftSize = 2048;
+      src.connect(an);
+      var buf = new Float32Array(an.fftSize);
+      var spoke = false, quietAt = 0;
+      sess.meter = setInterval(function () {
+        if (audioSess !== sess || sess.stopping) return;
+        var sum = 0;
+        try {
+          an.getFloatTimeDomainData(buf);
+          for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+        } catch (e) { return; }
+        var rms = Math.sqrt(sum / buf.length);
+        if (rms > AUDIO_RMS) { spoke = true; quietAt = 0; }
+        else if (spoke) {
+          if (!quietAt) quietAt = Date.now();
+          else if (Date.now() - quietAt >= AUDIO_SILENCE_MS) stopAudioRecord(true);
+        }
+      }, 100);
+    } catch (e) { /* 不能偵測音量時，靠再按一次或 20 秒上限結束 */ }
+  }
+  async function themAudio() {
+    var btn = $('btn-them-speak');
+    var statusEl = $('interp-listen-status');
+    unlockSpeechSynthesis();
+    if (audioSess) { stopAudioRecord(true); return; }   // 再按一次：停止並送出
+    if (needKey(statusEl)) return;
+    if (activeRec) {
+      var old = activeRec; old.__cancel = true;
+      try { old.stop(); } catch (e) { /* 忽略 */ }
+      if (activeBtn) resetBtn(activeBtn, activeBtn.getAttribute('data-label') || '');
+      activeRec = null; activeBtn = null;
+    }
+    stopSpeak();
+    var sess = { chunks: [], startedAt: 0, stopping: false, send: false, stream: null, recorder: null, to: partner };
+    audioSess = sess;
+    btn.textContent = '錄音中，說完點我停止'; btn.setAttribute('aria-pressed', 'true');
+    statusEl.textContent = '錄音中，請對方說' + LANG_NAME[partner] + '。說完停一下會自動翻譯，或再按一次停止。';
+    // 開始錄音時不播報，避免手機旁白的聲音被錄進去
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      if (audioSess !== sess) { try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) { /* 忽略 */ } return; }
+      audioSess = null; releaseAudio(sess); resetAudioBtn();
+      var nm = e && e.name;
+      statusEl.textContent = (nm === 'NotAllowedError' || nm === 'SecurityError' || nm === 'PermissionDeniedError') ? '沒有麥克風權限，請允許麥克風，或改用打字。' : '打不開麥克風，請再試一次，或改用打字。';
+      announce(statusEl.textContent);
+      return;
+    }
+    if (audioSess !== sess || sess.stopping) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* 忽略 */ } return; }
+    sess.stream = stream;
+    sess.startTimer = setTimeout(function () {
+      if (audioSess !== sess || sess.stopping) return;
+      try {
+        var mime = pickAudioMime();
+        var mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+        sess.recorder = mr;
+        mr.ondataavailable = function (ev) { if (ev && ev.data && ev.data.size) sess.chunks.push(ev.data); };
+        mr.onstop = function () {
+          var type = mr.mimeType || mime || (sess.chunks[0] && sess.chunks[0].type) || '';
+          var blob = null;
+          try { blob = new Blob(sess.chunks, { type: type }); } catch (e) { blob = null; }
+          finishAudio(sess, blob);
+        };
+        mr.onerror = function () { sess.send = false; try { mr.stop(); } catch (e) { finishAudio(sess, null); } statusEl.textContent = '錄音失敗，請再按一次重錄。'; announce(statusEl.textContent); };
+        mr.start();
+        sess.startedAt = Date.now();
+        recBusy = true;
+        startMeter(sess);
+        sess.maxTimer = setTimeout(function () { if (audioSess === sess) stopAudioRecord(true); }, AUDIO_MAX_MS);
+      } catch (e) {
+        audioSess = null; releaseAudio(sess); resetAudioBtn(); recBusy = false;
+        listen(LANG_CODE[partner], btn, '對方講外語（翻給我聽）', statusEl, function (t) { statusEl.textContent = '聽到：' + t; translate('them', t); }, '聆聽中，請對方說' + LANG_NAME[partner] + '。說完會自動翻譯。');
+      }
+    }, AUDIO_START_DELAY);
+  }
+  function finishAudio(sess, blob) {
+    var dur = sess.startedAt ? Date.now() - sess.startedAt : 0;
+    releaseAudio(sess);
+    recBusy = false; recEndedAt = Date.now();
+    if (audioSess === null) resetAudioBtn();
+    if (!sess.send) return;
+    var statusEl = $('interp-listen-status');
+    if (!blob || !blob.size || dur < AUDIO_MIN_MS) {
+      statusEl.textContent = '沒聽到對方說話，請再按一次重錄。';
+      announce(statusEl.textContent);
+      return;
+    }
+    translateAudio(blob, sess.to || partner);
+  }
+  async function translateAudio(blob, to) {
+    var statusEl = $('interp-listen-status');
+    if (interpBusy) return;
+    interpBusy = true;
+    statusEl.textContent = '翻譯中…';
+    announce('翻譯中');
+    try {
+      var b64 = await blobToBase64(blob);
+      var mime = cleanAudioMime(blob.type);
+      var prompt = '你是專業口譯員。請聽這段錄音，聽懂對方說的外語（主要是' + LANG_NAME[to] + '，如果對方說別的外語也照樣聽懂），再翻成台灣人聽得懂的白話繁體中文。只輸出 JSON：{"heard":"對方原文（沒聽到有效說話就填空白）","translation":"台灣人聽得懂的白話繁體中文翻譯（沒聽到就填空白）"}，不要其他文字。';
+      var j = await geminiGenerate({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: b64 } }, { text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
+      var raw = responseText(j);
+      var o = parseJsonLoose(raw);
+      var heard = o && typeof o.heard === 'string' ? o.heard.trim() : '';
+      var out = o && typeof o.translation === 'string' ? o.translation.trim() : '';
+      if (!heard && !out) {
+        statusEl.textContent = '沒聽到對方說話，請再按一次重錄。';
+        announce(statusEl.textContent);
+      } else {
+        if (!out) out = heard;
+        lastInterp = { dir: 'them', src: heard || out, out: out, to: to, lang: 'zh' };
+        quickCurrent = -1; renderQuick();
+        showResult(heard ? '(對方說：' + heard + ')' : '', out, 'zh', '');
+        statusEl.textContent = heard ? '聽到：' + heard : '';
+        if (autoSpeak) {
+          $('interp-status').textContent = '已翻成中文，唸給你聽。';
+          announce($('interp-status').textContent + out);
+          speakAfterListening([{ text: out, lang: 'zh' }]);
+        } else {
+          $('interp-status').textContent = '已翻成中文。要聽的話，按「再唸一次給對方聽」。';
+          announce($('interp-status').textContent + out);
+        }
+        addLog(lastInterp);
+      }
+    } catch (e) {
+      $('interp-status').textContent = (e && e.message) || '翻譯失敗，請再試一次。';
+      announce($('interp-status').textContent);
+    }
+    interpBusy = false;
+  }
+
   function startShadow(s, btn, st) {
     listen(LANG_CODE[lang], btn, '換我唸', st, function (t) {
       st.textContent = shadowCheck(s, t);
@@ -1614,6 +1831,9 @@ var QUICK = [
     listen('zh-TW', this, '我講中文（翻給對方聽）', $('interp-listen-status'), function (t) { $('interp-listen-status').textContent = '聽到：' + t; translate('me', t); }, '聆聽中，請說中文。說完會自動翻譯。');
   });
   $('btn-them-speak').addEventListener('click', function () {
+    unlockSpeechSynthesis();
+    if (needKey($('interp-listen-status'))) return;
+    if (canRecordAudio()) { themAudio(); return; }
     unlockSpeechSynthesis();
     if (needKey($('interp-listen-status'))) return;
     listen(LANG_CODE[partner], this, '對方講外語（翻給我聽）', $('interp-listen-status'), function (t) { $('interp-listen-status').textContent = '聽到：' + t; translate('them', t); }, '聆聽中，請對方說' + LANG_NAME[partner] + '。說完會自動翻譯。');
