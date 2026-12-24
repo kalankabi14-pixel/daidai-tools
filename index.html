@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>呆呆工具箱</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 20px 16px 40px;
+    background: #000000;
+    color: #ffffff;
+    font-family: -apple-system, BlinkMacSystemFont, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+    font-weight: 700;
+    font-size: 20px;
+    line-height: 1.6;
+  }
+  main {
+    max-width: 640px;
+    margin: 0 auto;
+  }
+  h1 {
+    display: inline-block;
+    margin: 0 0 12px;
+    padding: 8px 18px;
+    border-radius: 10px;
+    background: #ffe600;
+    color: #000000;
+    font-size: 26px;
+  }
+  p.lead {
+    margin: 0 0 24px;
+    color: #ffffff;
+    font-size: 18px;
+  }
+  ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  a.tool-link {
+    display: block;
+    padding: 18px 20px;
+    border-radius: 12px;
+    border: 2px solid #ffffff;
+    background: #111111;
+    color: #ffffff;
+    text-decoration: none;
+  }
+  a.tool-link:focus-visible,
+  a.tool-link:hover {
+    outline: 4px solid #ffe600;
+    outline-offset: 2px;
+    border-color: #ffe600;
+  }
+  .tool-name {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 8px;
+    background: #ffe600;
+    color: #000000;
+    font-size: 22px;
+    margin-bottom: 8px;
+  }
+  .tool-desc {
+    display: block;
+    font-size: 17px;
+    color: #ffffff;
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>呆呆工具箱</h1>
+  <p class="lead">點下面任何一個工具就能直接使用，支援手機麥克風、旁白與高對比模式。</p>
+  <nav aria-label="工具清單">
+    <ul>
+      <li>
+        <a class="tool-link" href="./suishentong.html">
+          <span class="tool-name">呆呆隨身通</span>
+          <span class="tool-desc">中英日韓即時語音口譯、按摩接客用語、聽力測驗。</span>
+        </a>
+      </li>
+      <li>
+        <a class="tool-link" href="./tiku.html">
+          <span class="tool-name">呆呆題庫神機</span>
+          <span class="tool-desc">匯入講義出題刷題、模擬考、三段式白話解析。</span>
+        </a>
+      </li>
+      <li>
+        <a class="tool-link" href="./lanbaiji.html">
+          <span class="tool-name">特呆藍白機</span>
+          <span class="tool-desc">象棋、圍棋、撲克、推箱子、數獨、文字闖關共 9 款遊戲與從零教學。</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+</main>
+</body>
+</html>

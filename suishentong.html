@@ -1,0 +1,1816 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="normal">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>呆呆隨身通 v1.0</title>
+<style>
+/* ===== 一般版 ===== */
+:root {
+  color-scheme: light;
+  --bg: #fbf6ec;
+  --text: #1f2430;
+  --muted: #454b5a;
+  --card: #ffffff;
+  --line: #cfc6b2;
+  --btn-bg: #ffffff;
+  --btn-text: #1f2430;
+  --btn-border: #6f6857;
+  --primary-bg: #2f6b4f;
+  --primary-text: #ffffff;
+  --accent: #2f6b4f;
+  --accent-text: #ffffff;
+  --heading-bg: transparent;
+  --heading-text: #1f2430;
+  --tab-bg: #ffffff;
+  --tab-text: #1f2430;
+  --tab-active-bg: #2f6b4f;
+  --tab-active-text: #ffffff;
+  --focus: #1d4ed8;
+  --sel-bg: #fff1b8;
+  --sel-border: #8a6508;
+  --sel-text: #1f2430;
+  --good: #14622f;
+  --good-bg: #e3f5e8;
+  --bad: #a31d12;
+  --bad-bg: #fde8e6;
+  --weight: 500;
+  --head-weight: 700;
+}
+/* ===== 黑底高對比 ===== */
+html[data-theme="contrast"] {
+  color-scheme: dark;
+  --bg: #000000;
+  --text: #ffffff;
+  --muted: #ffffff;
+  --card: #000000;
+  --line: #ffffff;
+  --btn-bg: #000000;
+  --btn-text: #ffffff;
+  --btn-border: #ffffff;
+  --primary-bg: #ffe600;
+  --primary-text: #000000;
+  --accent: #ffe600;
+  --accent-text: #000000;
+  --heading-bg: #ffe600;
+  --heading-text: #000000;
+  --tab-bg: #000000;
+  --tab-text: #ffffff;
+  --tab-active-bg: #ffe600;
+  --tab-active-text: #000000;
+  --focus: #ffe600;
+  --sel-bg: #ffe600;
+  --sel-border: #ffe600;
+  --sel-text: #000000;
+  --good: #7dff9a;
+  --good-bg: #000000;
+  --bad: #ff8a80;
+  --bad-bg: #000000;
+  --weight: 700;
+  --head-weight: 700;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; padding: 0; max-width: 100%; }
+body {
+  background-color: var(--bg);
+  color: var(--text);
+  font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", "Heiti TC", system-ui, sans-serif;
+  font-size: 20px;
+  font-weight: var(--weight);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.skip-link {
+  position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--accent-text);
+  padding: 8px 12px; z-index: 10;
+}
+.skip-link:focus { left: 8px; }
+.wrap { max-width: 820px; margin: 0 auto; padding: 10px 12px 48px; }
+
+header.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; }
+h1 {
+  font-size: 1.35em; margin: 4px 8px 4px 0; padding: 4px 12px; border-radius: 10px;
+  background-color: var(--heading-bg); color: var(--heading-text); font-weight: var(--head-weight);
+}
+.top-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.top-opts button { margin: 0; }
+.lang-switch { display: flex; flex-wrap: wrap; gap: 6px; }
+.lang-switch button { margin: 0; }
+
+h2 {
+  font-size: 1.2em; margin: 14px 0 10px; display: inline-block; padding: 2px 12px; border-radius: 8px;
+  background-color: var(--heading-bg); color: var(--heading-text); font-weight: var(--head-weight);
+}
+h3 { font-size: 1.05em; margin: 16px 0 6px; font-weight: var(--head-weight); }
+html[data-theme="contrast"] h3 { background-color: #ffe600; color: #000000; display: inline-block; padding: 2px 10px; border-radius: 6px; }
+p { margin: 8px 0; }
+
+button, input, select, textarea, summary { font: inherit; font-weight: var(--weight); }
+button {
+  display: inline-block; min-height: 48px; min-width: 48px; padding: 8px 14px; margin: 4px 6px 4px 0;
+  border-radius: 10px; border: 2px solid var(--btn-border); background-color: var(--btn-bg); color: var(--btn-text);
+  cursor: pointer; max-width: 100%; white-space: normal; text-align: center;
+}
+button.primary { background-color: var(--primary-bg); color: var(--primary-text); border-color: var(--primary-bg); font-weight: 700; }
+button[aria-pressed="true"], button[aria-checked="true"] {
+  background-color: var(--sel-bg); color: var(--sel-text); border-color: var(--sel-border);
+  box-shadow: inset 0 0 0 2px var(--sel-border);
+}
+button:disabled { opacity: .55; cursor: default; }
+:focus, :focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; }
+
+label { display: block; margin-top: 10px; }
+input[type="text"], input[type="password"], select, textarea {
+  display: block; width: 100%; max-width: 32em; min-height: 48px; padding: 8px 10px; margin: 4px 0 8px;
+  border-radius: 8px; border: 2px solid var(--btn-border); background-color: var(--card); color: var(--text);
+}
+textarea { max-width: 100%; min-height: 4.5em; line-height: 1.6; }
+input[type="file"].hidden-file { position: absolute; width: 1px; height: 1px; opacity: 0; overflow: hidden; clip: rect(0,0,0,0); }
+.choices { display: flex; flex-wrap: wrap; gap: 0; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; }
+.note { color: var(--muted); }
+.status { margin: 8px 0; }
+.box { border-left: 6px solid var(--line); padding: 4px 0 4px 12px; margin: 10px 0; }
+
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; border-bottom: 2px solid var(--line); padding-bottom: 8px; }
+.tabs button {
+  flex: 1 1 auto; margin: 0; border-radius: 999px;
+  background-color: var(--tab-bg); color: var(--tab-text);
+}
+.tabs button[aria-selected="true"] {
+  background-color: var(--tab-active-bg); color: var(--tab-active-text); border-color: var(--tab-active-bg);
+  text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; font-weight: 700;
+}
+[role="tabpanel"] { padding-top: 4px; }
+
+/* 五十音、字母 */
+.kana-grid { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 8px; }
+.kana-grid button { margin: 0; min-width: 60px; min-height: 60px; font-size: 1.5em; font-weight: 700; padding: 4px 8px; }
+.kana-grid button .sub { display: block; font-size: .55em; font-weight: inherit; }
+.detail { margin: 10px 0; padding: 8px 12px; border-radius: 8px; border: 3px solid var(--line); }
+.detail .big { font-size: 2.2em; font-weight: 700; margin: 0; line-height: 1.3; }
+.detail p { margin: 4px 0; }
+
+/* 句子 */
+ul.slist { list-style: none; padding: 0; margin: 8px 0; }
+ul.slist > li { border-top: 2px solid var(--line); padding: 10px 0; }
+ul.slist > li:last-child { border-bottom: 2px solid var(--line); }
+.s-zh { font-size: 1.1em; font-weight: 700; margin: 2px 0; }
+.s-fl { font-size: 1.15em; margin: 2px 0; }
+.s-hint { margin: 2px 0; color: var(--muted); }
+.s-cat { display: inline-block; padding: 0 8px; border-radius: 6px; border: 2px solid var(--btn-border); font-size: .85em; }
+
+/* 工作播音卡 */
+.board-show {
+  margin: 10px 0; padding: 12px; border-radius: 10px; border: 3px solid var(--line); min-height: 4em;
+}
+.board-show .board-fl { font-size: 2em; font-weight: 700; line-height: 1.35; margin: 4px 0; }
+.board-show .board-zh { font-size: 1.1em; margin: 4px 0; }
+.board-list { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 8px 0; }
+.board-list button { display: block; width: 100%; margin: 0; text-align: left; font-size: 1.25em; padding: 14px 16px; min-height: 60px; }
+.board-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--sel-border); }
+
+/* 聽力 */
+.q-type { display: inline-block; padding: 0 10px; border-radius: 6px; border: 2px solid var(--btn-border); font-weight: 700; }
+html[data-theme="contrast"] .q-type { background: #ffe600; color: #000000; border-color: #ffe600; }
+.q-tag { display: inline-block; margin-left: 6px; padding: 0 10px; border-radius: 6px; font-weight: 700; border: 2px dashed var(--btn-border); }
+html[data-theme="contrast"] .q-tag { border-color: #ffe600; color: #ffffff; }
+.options { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 8px 0; max-width: 40em; }
+.options button { display: block; width: 100%; margin: 0; text-align: left; font-size: 1.05em; padding: 12px 14px; }
+.options button.opt-correct { border-color: var(--good); box-shadow: inset 0 0 0 3px var(--good); }
+.options button.opt-wrong { border-color: var(--bad); box-shadow: inset 0 0 0 3px var(--bad); text-decoration: line-through; }
+.feedback { margin: 12px 0; padding: 8px 12px; border-radius: 8px; border: 3px solid var(--line); }
+.feedback.good { border-color: var(--good); background: var(--good-bg); }
+.feedback.bad { border-color: var(--bad); background: var(--bad-bg); }
+.feedback .verdict { font-size: 1.2em; font-weight: 700; margin: 2px 0; }
+.feedback.good .verdict { color: var(--good); }
+.feedback.bad .verdict { color: var(--bad); }
+.nav-row { display: flex; flex-wrap: wrap; }
+.nav-row button { flex: 0 1 auto; min-width: 7em; font-size: 1.05em; }
+
+/* 口譯 */
+.big-btn { display: block; width: 100%; max-width: 32em; min-height: 72px; font-size: 1.2em; font-weight: 700; text-align: left; padding: 12px 16px; margin: 8px 0; }
+.interp-result { margin: 10px 0; padding: 10px 12px; border-radius: 10px; border: 3px solid var(--line); }
+.interp-result .big-out { font-size: 1.9em; font-weight: 700; line-height: 1.35; margin: 4px 0; }
+ul.list { list-style: none; padding: 0; margin: 8px 0; }
+ul.list > li { border-top: 2px solid var(--line); padding: 8px 0; }
+ul.list > li:last-child { border-bottom: 2px solid var(--line); }
+.chat { list-style: none; padding: 0; margin: 8px 0; }
+.chat li { margin: 8px 0; padding: 6px 0 6px 12px; border-left: 6px solid var(--line); }
+.chat li.ai { border-left-color: var(--accent); }
+.chat p { margin: 2px 0; }
+.chat .who { font-weight: 700; }
+
+details { margin: 14px 0; }
+summary { cursor: pointer; min-height: 48px; padding: 10px 0; font-weight: 700; }
+summary:focus { outline: 4px solid var(--focus); outline-offset: 2px; }
+details ol { padding-left: 1.6em; }
+details li { margin: 6px 0; }
+a { color: var(--accent); }
+html[data-theme="contrast"] a { color: #ffe600; }
+
+/* 即時口譯首頁 */
+.field-label { margin: 8px 0 2px; font-weight: 700; }
+.key-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 6px 0; }
+.key-hint p { margin: 0; }
+.key-hint button { margin: 0; }
+.type-row { margin: 10px 0 4px; }
+.type-row input[type="text"] { max-width: 32em; }
+.quick-list { display: flex; flex-direction: column; align-items: stretch; gap: 8px; margin: 8px 0; max-width: 32em; }
+.quick-list button { display: block; width: 100%; margin: 0; text-align: left; font-size: 1.15em; padding: 12px 16px; min-height: 56px; }
+.quick-list button[aria-pressed="true"] { box-shadow: inset 0 0 0 3px var(--sel-border); }
+
+@media (max-width: 480px) {
+  body { font-size: 19px; }
+  .wrap { padding: 8px 8px 40px; }
+  button { padding: 8px 12px; }
+  .kana-grid button { min-width: 54px; }
+}
+</style>
+</head>
+<body>
+<a href="#main" class="skip-link">跳到主要內容</a>
+<div id="a11y-live" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+<div class="wrap">
+<header class="topbar">
+  <h1>呆呆隨身通</h1>
+  <div class="top-opts" role="group" aria-label="語言、外觀與朗讀">
+    <div class="lang-switch" role="group" aria-label="學習語言">
+      <button type="button" id="lang-en" aria-pressed="true">英文</button>
+      <button type="button" id="lang-ja" aria-pressed="false">日文</button>
+    </div>
+    <button type="button" id="btn-theme" aria-pressed="false">外觀：一般版</button>
+    <button type="button" id="btn-rate">語速：正常</button>
+    <button type="button" id="btn-stop">停止朗讀</button>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+<div class="tabs" role="tablist" aria-label="主要分頁">
+  <button type="button" role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="true" tabindex="0">即時口譯</button>
+  <button type="button" role="tab" id="tab-base" aria-controls="panel-base" aria-selected="false" tabindex="-1">從零打底</button>
+  <button type="button" role="tab" id="tab-talk" aria-controls="panel-talk" aria-selected="false" tabindex="-1">接客與跟讀</button>
+  <button type="button" role="tab" id="tab-listen" aria-controls="panel-listen" aria-selected="false" tabindex="-1">聽力測驗</button>
+  <button type="button" role="tab" id="tab-set" aria-controls="panel-set" aria-selected="false" tabindex="-1">課程與設定</button>
+</div>
+
+<!-- ========== 1 即時口譯 ========== -->
+<section role="tabpanel" id="panel-ai" aria-labelledby="tab-ai" tabindex="0">
+  <h2>即時口譯</h2>
+
+  <p id="partner-label" class="field-label">對方語言</p>
+  <div class="choices" id="partner-lang" role="radiogroup" aria-labelledby="partner-label">
+    <button type="button" role="radio" id="partner-en" data-p="en" aria-checked="true">英文</button>
+    <button type="button" role="radio" id="partner-ja" data-p="ja" aria-checked="false" tabindex="-1">日文</button>
+    <button type="button" role="radio" id="partner-ko" data-p="ko" aria-checked="false" tabindex="-1">韓文</button>
+  </div>
+
+  <div id="ai-no-key" class="key-hint">
+    <p>口譯要先放金鑰。</p>
+    <button type="button" id="btn-go-key">去放金鑰</button>
+  </div>
+
+  <button type="button" id="btn-me-speak" class="big-btn primary" aria-pressed="false">我講中文（翻給對方聽）</button>
+  <button type="button" id="btn-them-speak" class="big-btn primary" aria-pressed="false">對方講外語（翻給我聽）</button>
+  <p id="interp-listen-status" class="status" role="status" aria-live="polite"></p>
+
+  <div class="type-row">
+    <label for="type-text" class="sr-only">打字翻譯</label>
+    <input type="text" id="type-text" autocomplete="off" placeholder="打字翻譯">
+    <div class="row">
+      <button type="button" id="btn-me-type">翻成外語給對方</button>
+      <button type="button" id="btn-them-type">翻成中文給我</button>
+    </div>
+  </div>
+
+  <div id="interp-result" class="interp-result" role="region" aria-labelledby="interp-result-h" hidden>
+    <h3 id="interp-result-h">翻譯結果</h3>
+    <p id="interp-src" class="note"></p>
+    <p id="interp-out" class="big-out"></p>
+    <p id="interp-read" class="note"></p>
+    <div class="row">
+      <button type="button" id="btn-interp-again">再唸一次</button>
+      <button type="button" id="btn-interp-slow">慢速唸</button>
+    </div>
+  </div>
+  <p id="interp-status" class="status" role="status" aria-live="polite"></p>
+
+  <h3 id="quick-h">常用接客句</h3>
+  <div id="quick-list" class="quick-list" role="group" aria-labelledby="quick-h"></div>
+
+  <details id="interp-history">
+    <summary>最近口譯紀錄</summary>
+    <ul class="list" id="interp-log" aria-label="最近口譯紀錄"></ul>
+    <p id="interp-log-empty">還沒有口譯紀錄。</p>
+    <button type="button" id="btn-interp-clear">清除紀錄</button>
+  </details>
+
+  <details id="ai-chat">
+    <summary>AI 情境對話練習</summary>
+    <div id="ai-chat-nokey" class="key-hint">
+      <p>AI 對話要先放金鑰。</p>
+      <button type="button" id="btn-go-key2">去放金鑰</button>
+    </div>
+    <div id="ai-area">
+      <label for="scene-select">情境</label>
+      <select id="scene-select">
+        <option value="massage">按摩店接待客人</option>
+        <option value="restaurant">日本餐廳點餐</option>
+        <option value="travel">搭車與問路</option>
+        <option value="free">自由練習</option>
+      </select>
+      <button type="button" id="btn-chat-start">開始對話</button>
+      <ul class="chat" id="chat-log" aria-label="對話內容"></ul>
+      <label for="chat-text">我想說的話（中文或外語都可以）</label>
+      <textarea id="chat-text" rows="2"></textarea>
+      <div class="row">
+        <button type="button" id="btn-chat-voice" aria-pressed="false">用說的</button>
+        <button type="button" id="btn-chat-send" class="primary">送出</button>
+        <button type="button" id="btn-chat-reset">重新開始</button>
+      </div>
+      <p id="chat-status" class="status" role="status" aria-live="polite"></p>
+    </div>
+  </details>
+</section>
+
+<!-- ========== 2 從零打底 ========== -->
+<section role="tabpanel" id="panel-base" aria-labelledby="tab-base" tabindex="0" hidden>
+  <h2 id="base-title">從零打底</h2>
+
+  <div id="base-ja" hidden>
+    <p>點一個假名，就會唸出讀音。</p>
+    <div id="kana-detail" class="detail" role="region" aria-labelledby="kana-detail-h" aria-live="polite">
+      <h3 id="kana-detail-h">假名說明</h3>
+      <div id="kana-detail-body"><p>還沒選假名。</p></div>
+    </div>
+    <div id="kana-rows"></div>
+  </div>
+
+  <div id="base-en">
+    <h3>26 個字母</h3>
+    <p>點一個字母，就會唸出字母和代表字。</p>
+    <div id="letter-detail" class="detail" role="region" aria-labelledby="letter-detail-h" aria-live="polite">
+      <h3 id="letter-detail-h" class="sr-only">字母說明</h3>
+      <div id="letter-detail-body"><p>還沒選字母。</p></div>
+    </div>
+    <div id="letter-grid" class="kana-grid" role="group" aria-label="英文字母"></div>
+    <h3>基礎短句</h3>
+    <ul class="slist" id="basic-list" aria-label="英文基礎短句"></ul>
+  </div>
+</section>
+
+<!-- ========== 3 接客與跟讀 ========== -->
+<section role="tabpanel" id="panel-talk" aria-labelledby="tab-talk" tabindex="0" hidden>
+  <h2>接客與跟讀</h2>
+  <div class="choices" role="group" aria-label="模式">
+    <button type="button" id="mode-shadow" aria-pressed="true">跟讀練習模式</button>
+    <button type="button" id="mode-board" aria-pressed="false">工作播音卡模式</button>
+  </div>
+  <div class="choices" id="cat-choices" role="group" aria-label="分類"></div>
+  <p id="talk-count" class="note"></p>
+  <p id="shadow-status" class="status" role="status" aria-live="polite"></p>
+
+  <div id="shadow-area">
+    <ul class="slist" id="sentence-list" aria-label="句子"></ul>
+  </div>
+
+  <div id="board-area" hidden>
+    <div id="board-show" class="board-show" role="region" aria-labelledby="board-show-h">
+      <h3 id="board-show-h">給客人看</h3>
+      <p id="board-fl" class="board-fl" lang="en">點下面的中文，這裡會顯示外語。</p>
+      <p id="board-zh" class="board-zh"></p>
+    </div>
+    <div class="row">
+      <button type="button" id="btn-board-again">再唸一次</button>
+      <button type="button" id="btn-board-slow">慢速唸</button>
+    </div>
+    <div id="board-list" class="board-list" role="group" aria-label="中文情境"></div>
+  </div>
+</section>
+
+<!-- ========== 4 聽力測驗 ========== -->
+<section role="tabpanel" id="panel-listen" aria-labelledby="tab-listen" tabindex="0" hidden>
+  <h2 id="listen-title">聽力測驗</h2>
+  <p id="listen-progress"></p>
+  <div class="choices" role="group" aria-label="看哪些題目">
+    <button type="button" id="lf-all" data-mode="all" aria-pressed="true">全部題目</button>
+    <button type="button" id="lf-todo" data-mode="todo" aria-pressed="false">只看未作答</button>
+    <button type="button" id="lf-mix" data-mode="mix" aria-pressed="false">混合（新題＋錯題）</button>
+    <button type="button" id="lf-wrong" data-mode="wrong" aria-pressed="false">只練錯題</button>
+  </div>
+  <div id="mix-tools" hidden>
+    <button type="button" id="btn-reshuffle">重新洗牌</button>
+  </div>
+  <p id="listen-empty" class="status" hidden></p>
+  <div id="listen-card"></div>
+</section>
+
+<!-- ========== 5 課程與設定 ========== -->
+<section role="tabpanel" id="panel-set" aria-labelledby="tab-set" tabindex="0" hidden>
+  <h2>課程與設定</h2>
+
+  <h3 id="key-heading" tabindex="-1">Gemini 金鑰</h3>
+  <label for="key-input">金鑰</label>
+  <input type="password" id="key-input" autocomplete="off" spellcheck="false">
+  <button type="button" id="btn-key-show" aria-pressed="false">顯示金鑰</button>
+  <div class="row">
+    <button type="button" id="btn-key-save">儲存金鑰</button>
+    <button type="button" id="btn-key-clear">清除金鑰</button>
+    <button type="button" id="btn-key-test">測試連線</button>
+  </div>
+  <p id="key-status" class="status" role="status" aria-live="polite">尚未儲存金鑰</p>
+  <label for="model-select">模型</label>
+  <select id="model-select">
+    <option value="save">自動（省額度優先：3.5-lite → 3.6 → 3.8）</option>
+    <option value="quality">自動（品質優先：3.8 → 3.6 → 3.5-lite）</option>
+    <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite</option>
+    <option value="gemini-3.6-flash">gemini-3.6-flash</option>
+    <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+  </select>
+  <p class="note">金鑰只存在這台裝置的瀏覽器裡。</p>
+  <details id="key-help">
+    <summary>怎麼拿免費金鑰？</summary>
+    <ol>
+      <li>打開 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio 金鑰頁</a>，登入 Google。</li>
+      <li>按「Create API key」。</li>
+      <li>複製金鑰，回來貼上，按「儲存金鑰」。</li>
+    </ol>
+  </details>
+
+  <h3>課程包</h3>
+  <p id="pack-count" class="note"></p>
+  <input type="file" id="pack-file" class="hidden-file" tabindex="-1" aria-hidden="true" accept=".json,application/json">
+  <div class="row">
+    <button type="button" id="btn-pack-import">匯入課程包（.json）</button>
+    <button type="button" id="btn-pack-sample">下載課程包格式範例（.json）</button>
+    <button type="button" id="btn-pack-export">匯出我的課程包（.json）</button>
+    <button type="button" id="btn-pack-clear" hidden>清除匯入的句子</button>
+  </div>
+  <p class="note">匯入的句子會加進跟讀、工作播音卡和聽力測驗。檔案裡沒有金鑰。</p>
+  <p id="pack-status" class="status" role="status" aria-live="polite"></p>
+
+  <details id="tutorial">
+    <summary>新手教學</summary>
+    <ol id="tutorial-text">
+      <li>一打開就是「即時口譯」。選對方語言，按大按鈕說話就能翻譯。</li>
+      <li>「常用接客句」點一下，就用外語唸給客人聽，不用金鑰。</li>
+      <li>最上面選「英文」或「日文」，選好會記住。</li>
+      <li>「從零打底」：點假名或字母，聽讀音。</li>
+      <li>「接客與跟讀」：跟讀練習可以聽、可以自己唸。上班時切到「工作播音卡」，點中文就會用外語唸給客人聽。</li>
+      <li>「聽力測驗」：聽外語，選中文意思。答錯會進錯題。</li>
+      <li>語音口譯和 AI 對話，要先到「課程與設定」放 Gemini 金鑰。</li>
+      <li>想加句子，下載課程包格式範例，改好後按「匯入課程包」。</li>
+    </ol>
+    <button type="button" id="btn-tutorial-read">唸給我聽</button>
+    <button type="button" id="btn-tutorial-close">收起教學</button>
+  </details>
+</section>
+</main>
+</div>
+<script>
+/* ---------- 內建資料 ---------- */
+// 日文五十音清音 46 音：[假名, 羅馬拼音, 台灣白話諧音, 記憶口訣, 單字, 單字讀音, 單字中文]
+var KANA = [
+ ['あ','a','阿','嘴巴張大，像「啊」一聲','あさ','あさ','早上'],
+ ['い','i','衣','嘴巴往兩邊拉開，像微笑說「衣」','いぬ','いぬ','狗'],
+ ['う','u','烏','嘴唇微微放鬆，輕輕說「烏」','うみ','うみ','海'],
+ ['え','e','欸','像驚訝時說的「欸」','えき','えき','車站'],
+ ['お','o','喔','嘴巴圓圓的，說「喔」','おちゃ','おちゃ','茶'],
+ ['か','ka','咖','像咖啡的「咖」','かさ','かさ','雨傘'],
+ ['き','ki','ㄎㄧ','像中文注音「ㄎㄧ」','き','き','樹'],
+ ['く','ku','酷','像「酷」','くるま','くるま','車子'],
+ ['け','ke','ㄎㄟ','像台語「雞」的尾音，ㄎ加欸','けしゴム','けしごむ','橡皮擦'],
+ ['こ','ko','扣','像「扣子」的「扣」','こども','こども','小孩'],
+ ['さ','sa','撒','像「撒」豆子的「撒」','さくら','さくら','櫻花'],
+ ['し','shi','西','像「西瓜」的「西」','しお','しお','鹽'],
+ ['す','su','思','輕輕說「思」，尾音帶點氣','すし','すし','壽司'],
+ ['せ','se','ㄙㄟ','ㄙ加欸','せんせい','せんせい','老師'],
+ ['そ','so','搜','像「搜」尋的「搜」','そら','そら','天空'],
+ ['た','ta','他','像「他」','たまご','たまご','雞蛋'],
+ ['ち','chi','七','像「七」','ちず','ちず','地圖'],
+ ['つ','tsu','粗','像「粗」，氣從牙齒縫出來','つき','つき','月亮'],
+ ['て','te','ㄊㄟ','ㄊ加欸','て','て','手'],
+ ['と','to','托','像「托」盤的「托」','とけい','とけい','時鐘'],
+ ['な','na','那','像「那個」的「那」','なつ','なつ','夏天'],
+ ['に','ni','尼','像「尼」姑的「尼」','にく','にく','肉'],
+ ['ぬ','nu','奴','像「奴」','いぬ','いぬ','狗'],
+ ['ね','ne','內','像「內」，ㄋ加欸','ねこ','ねこ','貓'],
+ ['の','no','諾','像答應的「諾」','のむ','のむ','喝'],
+ ['は','ha','哈','像笑的「哈」','はな','はな','花'],
+ ['ひ','hi','希','像「希望」的「希」','ひ','ひ','火、太陽'],
+ ['ふ','fu','呼','輕輕吹氣說「呼」','ふね','ふね','船'],
+ ['へ','he','黑','像「黑」，ㄏ加欸','へや','へや','房間'],
+ ['ほ','ho','齁','像台語的「齁」','ほん','ほん','書'],
+ ['ま','ma','媽','像「媽媽」的「媽」','まど','まど','窗戶'],
+ ['み','mi','咪','像貓咪叫的「咪」','みず','みず','水'],
+ ['む','mu','木','像「木頭」的「木」','むし','むし','蟲'],
+ ['め','me','妹','像「妹妹」的「妹」','め','め','眼睛'],
+ ['も','mo','摸','像「摸」','もも','もも','桃子'],
+ ['や','ya','呀','像驚訝的「呀」','やま','やま','山'],
+ ['ゆ','yu','優','像「優」','ゆき','ゆき','雪'],
+ ['よ','yo','唷','像打招呼的「唷」','よる','よる','晚上'],
+ ['ら','ra','拉','舌頭輕彈，像「拉」','さくら','さくら','櫻花'],
+ ['り','ri','哩','舌頭輕彈，像「哩」','りんご','りんご','蘋果'],
+ ['る','ru','魯','舌頭輕彈，像「魯」','はる','はる','春天'],
+ ['れ','re','勒欸','舌頭輕彈，ㄌ加欸','これ','これ','這個'],
+ ['ろ','ro','囉','舌頭輕彈，像「囉」','ろく','ろく','六'],
+ ['わ','wa','哇','像驚喜的「哇」','わたし','わたし','我'],
+ ['を','o','喔','讀音和「お」一樣，只當受詞用','みずをのむ','みずをのむ','喝水'],
+ ['ん','n','嗯','像想事情時的「嗯」','ほん','ほん','書']
+];
+var KANA_ROWS = [['あ行',0,5],['か行',5,10],['さ行',10,15],['た行',15,20],['な行',20,25],['は行',25,30],['ま行',30,35],['や行',35,38],['ら行',38,43],['わ行',43,46]];
+
+// 英文字母：[字母, 字母讀音, 代表字, 代表字中文, 白話提示]
+var LETTERS = [
+ ['A','欸','apple','蘋果','張大嘴巴說「欸」'],
+ ['B','逼','ball','球','嘴唇閉緊再打開，說「逼」'],
+ ['C','西','cat','貓','像「西瓜」的「西」'],
+ ['D','弟','dog','狗','像「弟弟」的「弟」'],
+ ['E','衣','egg','蛋','像「衣服」的「衣」'],
+ ['F','欸夫','fish','魚','上排牙齒輕咬下嘴唇吹氣'],
+ ['G','記','grape','葡萄','像「記得」的「記」'],
+ ['H','欸曲','hat','帽子','輕輕哈一口氣'],
+ ['I','愛','ice','冰','像「愛」'],
+ ['J','傑','juice','果汁','像「傑」'],
+ ['K','開','key','鑰匙','像「開門」的「開」'],
+ ['L','欸歐','lemon','檸檬','舌頭頂住上排牙齒後面'],
+ ['M','欸母','moon','月亮','閉著嘴從鼻子出聲'],
+ ['N','恩','nose','鼻子','像「嗯」再加一點尾音'],
+ ['O','歐','orange','橘子','嘴巴圓圓的說「歐」'],
+ ['P','批','pen','筆','嘴唇閉緊再彈開'],
+ ['Q','ㄎㄧ又','queen','女王','像「ㄎㄧ」加「又」'],
+ ['R','阿爾','rabbit','兔子','舌頭往後捲，不碰到上顎'],
+ ['S','欸斯','sun','太陽','像蛇發出的「嘶」聲'],
+ ['T','梯','tea','茶','像「梯子」的「梯」'],
+ ['U','優','umbrella','雨傘','像「優秀」的「優」'],
+ ['V','威','van','廂型車','上排牙齒輕咬下嘴唇，喉嚨震動'],
+ ['W','達不溜','water','水','嘴唇圓圓的往前嘟'],
+ ['X','欸克斯','box','箱子','常出現在字尾，唸「克斯」'],
+ ['Y','歪','yellow','黃色','像「歪」'],
+ ['Z','賊','zoo','動物園','像「賊」，喉嚨震動']
+];
+
+// 英文基礎入門短句：[中文, 英文, 羅馬拼音提示]
+var BASIC_EN = [
+ ['你好。','Hello.','哈囉'],
+ ['早安。','Good morning.','古德 摸寧'],
+ ['謝謝。','Thank you.','三克 油'],
+ ['不客氣。',"You're welcome.",'優兒 歪扣母'],
+ ['對不起。',"I'm sorry.",'愛母 騷瑞'],
+ ['不好意思，請問一下。','Excuse me.','一克斯Q斯 咪'],
+ ['請。','Please.','普利斯'],
+ ['請稍等。','Please wait a moment.','普利斯 威特 厄 摸門特'],
+ ['我聽不懂。',"I don't understand.",'愛 東特 安德斯坦'],
+ ['請說慢一點。','Please speak slowly.','普利斯 斯必克 斯摟哩'],
+ ['請再說一次。','Please say that again.','普利斯 ㄙㄟ 帶特 厄根'],
+ ['是的。','Yes.','噎斯'],
+ ['不是。','No.','摟'],
+ ['好的，沒問題。','OK, no problem.','歐ㄎ 摟 撲若布雷母'],
+ ['很高興認識你。','Nice to meet you.','耐斯 兔 咪特 油'],
+ ['再見。','Goodbye.','古德拜']
+];
+
+var CATS = [
+ ['price','按摩接待報價'],
+ ['body','身體狀況禁忌'],
+ ['during','按摩中確認'],
+ ['after','結束衛教'],
+ ['life','生活旅遊']
+];
+// 按摩接客與生活句：{c 分類, zh, en, ja, kana 日文讀音, romaji}
+var SENTENCES = [
+ {c:'price',zh:'歡迎光臨。',en:'Welcome.',ja:'いらっしゃいませ。',kana:'いらっしゃいませ。',romaji:'irasshaimase'},
+ {c:'price',zh:'請問您要按哪一種？',en:'Which kind of massage would you like?',ja:'どのマッサージになさいますか。',kana:'どのマッサージになさいますか。',romaji:'dono massāji ni nasaimasu ka'},
+ {c:'price',zh:'全身按摩六十分鐘。',en:'A full body massage for sixty minutes.',ja:'全身マッサージ、60分です。',kana:'ぜんしんマッサージ、ろくじゅっぷんです。',romaji:'zenshin massāji, rokujuppun desu'},
+ {c:'price',zh:'腳底按摩四十分鐘。',en:'A foot massage for forty minutes.',ja:'足裏マッサージ、40分です。',kana:'あしうらマッサージ、よんじゅっぷんです。',romaji:'ashiura massāji, yonjuppun desu'},
+ {c:'price',zh:'請問要做幾分鐘？',en:'How many minutes would you like?',ja:'何分になさいますか。',kana:'なんぷんになさいますか。',romaji:'nanpun ni nasaimasu ka'},
+ {c:'price',zh:'全身按摩九十分鐘。',en:'A full body massage for ninety minutes.',ja:'全身マッサージ、90分です。',kana:'ぜんしんマッサージ、きゅうじゅっぷんです。',romaji:'zenshin massāji, kyūjuppun desu'},
+ {c:'price',zh:'費用是一千元。',en:'The price is one thousand dollars.',ja:'料金は千元です。',kana:'りょうきんはせんげんです。',romaji:'ryōkin wa sengen desu'},
+ {c:'price',zh:'可以用刷卡付嗎？',en:'Can I pay by card?',ja:'カードで払えますか。',kana:'カードではらえますか。',romaji:'kādo de haraemasu ka'},
+ {c:'price',zh:'這裡只收現金。',en:'We only accept cash.',ja:'現金のみです。',kana:'げんきんのみです。',romaji:'genkin nomi desu'},
+ {c:'price',zh:'請先換衣服。',en:'Please change your clothes first.',ja:'先にお着替えください。',kana:'さきにおきがえください。',romaji:'saki ni okigae kudasai'},
+ {c:'price',zh:'請在這裡等一下。',en:'Please wait here for a moment.',ja:'ここで少しお待ちください。',kana:'ここですこしおまちください。',romaji:'koko de sukoshi omachi kudasai'},
+ {c:'price',zh:'請跟我來。',en:'Please follow me.',ja:'こちらへどうぞ。',kana:'こちらへどうぞ。',romaji:'kochira e dōzo'},
+
+ {c:'body',zh:'請問哪裡最痠痛？',en:'Where does it hurt the most?',ja:'どこが一番こっていますか。',kana:'どこがいちばんこっていますか。',romaji:'doko ga ichiban kotte imasu ka'},
+ {c:'body',zh:'請問有沒有受傷？',en:'Do you have any injuries?',ja:'けがはありますか。',kana:'けがはありますか。',romaji:'kega wa arimasu ka'},
+ {c:'body',zh:'請問有沒有懷孕？',en:'Are you pregnant?',ja:'妊娠していますか。',kana:'にんしんしていますか。',romaji:'ninshin shite imasu ka'},
+ {c:'body',zh:'請問有沒有高血壓？',en:'Do you have high blood pressure?',ja:'高血圧ですか。',kana:'こうけつあつですか。',romaji:'kōketsuatsu desu ka'},
+ {c:'body',zh:'最近有沒有開刀？',en:'Have you had surgery recently?',ja:'最近、手術をしましたか。',kana:'さいきん、しゅじゅつをしましたか。',romaji:'saikin, shujutsu o shimashita ka'},
+ {c:'body',zh:'請問有沒有皮膚過敏？',en:'Do you have any skin allergies?',ja:'皮膚にアレルギーはありますか。',kana:'ひふにアレルギーはありますか。',romaji:'hifu ni arerugī wa arimasu ka'},
+ {c:'body',zh:'有沒有不能按的地方？',en:'Are there any areas I should avoid?',ja:'マッサージしてはいけないところはありますか。',kana:'マッサージしてはいけないところはありますか。',romaji:'massāji shite wa ikenai tokoro wa arimasu ka'},
+ {c:'body',zh:'身體不舒服請先告訴我。',en:'If you feel unwell, please tell me first.',ja:'体調が悪いときは、先に教えてください。',kana:'たいちょうがわるいときは、さきにおしえてください。',romaji:'taichō ga warui toki wa, saki ni oshiete kudasai'},
+ {c:'body',zh:'這裡會痛嗎？',en:'Does it hurt here?',ja:'ここは痛いですか。',kana:'ここはいたいですか。',romaji:'koko wa itai desu ka'},
+ {c:'body',zh:'如果會痛請告訴我。',en:'If it hurts, please tell me.',ja:'痛かったら教えてください。',kana:'いたかったらおしえてください。',romaji:'itakattara oshiete kudasai'},
+
+ {c:'during',zh:'請問力道會不會太重？',en:'Is the pressure too strong?',ja:'力は強すぎますか。',kana:'ちからはつよすぎますか。',romaji:'chikara wa tsuyosugimasu ka'},
+ {c:'during',zh:'請問力道會不會太輕？',en:'Is the pressure too light?',ja:'力は弱すぎますか。',kana:'ちからはよわすぎますか。',romaji:'chikara wa yowasugimasu ka'},
+ {c:'during',zh:'這樣的力道可以嗎？',en:'Is this pressure okay?',ja:'この強さでいいですか。',kana:'このつよさでいいですか。',romaji:'kono tsuyosa de ii desu ka'},
+ {c:'during',zh:'要不要再重一點？',en:'Would you like it stronger?',ja:'もっと強くしましょうか。',kana:'もっとつよくしましょうか。',romaji:'motto tsuyoku shimashō ka'},
+ {c:'during',zh:'請翻身。',en:'Please turn over.',ja:'反対を向いてください。',kana:'はんたいをむいてください。',romaji:'hantai o muite kudasai'},
+ {c:'during',zh:'請翻身趴好。',en:'Please lie face down.',ja:'うつぶせになってください。',kana:'うつぶせになってください。',romaji:'utsubuse ni natte kudasai'},
+ {c:'during',zh:'請深呼吸。',en:'Please take a deep breath.',ja:'深呼吸してください。',kana:'しんこきゅうしてください。',romaji:'shinkokyū shite kudasai'},
+ {c:'during',zh:'冷氣會不會太冷？',en:'Is the air conditioning too cold?',ja:'エアコンは寒すぎますか。',kana:'エアコンはさむすぎますか。',romaji:'eakon wa samusugimasu ka'},
+ {c:'during',zh:'需要蓋毯子嗎？',en:'Would you like a blanket?',ja:'毛布は必要ですか。',kana:'もうふはひつようですか。',romaji:'mōfu wa hitsuyō desu ka'},
+ {c:'during',zh:'請放輕鬆。',en:'Please relax.',ja:'リラックスしてください。',kana:'リラックスしてください。',romaji:'rirakkusu shite kudasai'},
+ {c:'during',zh:'請把腳伸直。',en:'Please stretch your legs out.',ja:'足を伸ばしてください。',kana:'あしをのばしてください。',romaji:'ashi o nobashite kudasai'},
+ {c:'during',zh:'請把頭轉到另一邊。',en:'Please turn your head to the other side.',ja:'頭を反対側に向けてください。',kana:'あたまをはんたいがわにむけてください。',romaji:'atama o hantaigawa ni mukete kudasai'},
+
+ {c:'after',zh:'按摩結束了。',en:'The massage is finished.',ja:'マッサージは終わりました。',kana:'マッサージはおわりました。',romaji:'massāji wa owarimashita'},
+ {c:'after',zh:'請慢慢起來。',en:'Please get up slowly.',ja:'ゆっくり起き上がってください。',kana:'ゆっくりおきあがってください。',romaji:'yukkuri okiagatte kudasai'},
+ {c:'after',zh:'請多喝溫水。',en:'Please drink plenty of warm water.',ja:'温かい水をたくさん飲んでください。',kana:'あたたかいみずをたくさんのんでください。',romaji:'atatakai mizu o takusan nonde kudasai'},
+ {c:'after',zh:'今天辛苦了。',en:'Thank you for coming today.',ja:'本日はお疲れさまでした。',kana:'ほんじつはおつかれさまでした。',romaji:'honjitsu wa otsukaresama deshita'},
+ {c:'after',zh:'歡迎下次再來。',en:'Please come again.',ja:'またお越しください。',kana:'またおこしください。',romaji:'mata okoshi kudasai'},
+ {c:'after',zh:'衣服放在這裡。',en:'Your clothes are here.',ja:'お洋服はこちらです。',kana:'おようふくはこちらです。',romaji:'oyōfuku wa kochira desu'},
+ {c:'after',zh:'廁所在那邊。',en:'The restroom is over there.',ja:'お手洗いはあちらです。',kana:'おてあらいはあちらです。',romaji:'otearai wa achira desu'},
+ {c:'after',zh:'請小心腳步。',en:'Please watch your step.',ja:'足元にお気をつけください。',kana:'あしもとにおきをつけください。',romaji:'ashimoto ni oki o tsuke kudasai'},
+
+ {c:'life',zh:'你好。',en:'Hello.',ja:'こんにちは。',kana:'こんにちは。',romaji:'konnichiwa'},
+ {c:'life',zh:'謝謝。',en:'Thank you.',ja:'ありがとうございます。',kana:'ありがとうございます。',romaji:'arigatō gozaimasu'},
+ {c:'life',zh:'不好意思。',en:'Excuse me.',ja:'すみません。',kana:'すみません。',romaji:'sumimasen'},
+ {c:'life',zh:'請稍等。',en:'Please wait a moment.',ja:'少々お待ちください。',kana:'しょうしょうおまちください。',romaji:'shōshō omachi kudasai'},
+ {c:'life',zh:'我聽不懂，請說慢一點。',en:"I don't understand. Please speak slowly.",ja:'わかりません。ゆっくり話してください。',kana:'わかりません。ゆっくりはなしてください。',romaji:'wakarimasen. yukkuri hanashite kudasai'},
+ {c:'life',zh:'請問廁所在哪裡？',en:'Where is the restroom?',ja:'トイレはどこですか。',kana:'トイレはどこですか。',romaji:'toire wa doko desu ka'},
+ {c:'life',zh:'這個多少錢？',en:'How much is this?',ja:'これはいくらですか。',kana:'これはいくらですか。',romaji:'kore wa ikura desu ka'},
+ {c:'life',zh:'請給我這個。',en:'Please give me this one.',ja:'これをください。',kana:'これをください。',romaji:'kore o kudasai'},
+ {c:'life',zh:'請幫我叫計程車。',en:'Please call a taxi for me.',ja:'タクシーを呼んでください。',kana:'タクシーをよんでください。',romaji:'takushī o yonde kudasai'},
+ {c:'life',zh:'很好吃。',en:"It's delicious.",ja:'おいしいです。',kana:'おいしいです。',romaji:'oishii desu'},
+ {c:'life',zh:'再見。',en:'Goodbye.',ja:'さようなら。',kana:'さようなら。',romaji:'sayōnara'},
+ {c:'life',zh:'請問現在幾點？',en:'What time is it now?',ja:'今、何時ですか。',kana:'いま、なんじですか。',romaji:'ima, nanji desu ka'}
+];
+
+// 即時口譯首頁：免連網常用接客句（英、日取自內建 54 句；韓文為對應說法）
+var QUICK = [
+ {zh:'歡迎光臨', say:'歡迎光臨。', en:'Welcome.', ja:'いらっしゃいませ。', ko:'어서 오세요.', kana:'いらっしゃいませ。'},
+ {zh:'今天哪裡不舒服', say:'今天哪裡不舒服？', en:'Where does it hurt the most?', ja:'どこが一番こっていますか。', ko:'오늘 어디가 불편하세요?', kana:'どこがいちばんこっていますか。'},
+ {zh:'力道可以嗎', say:'力道可以嗎？', en:'Is this pressure okay?', ja:'この強さでいいですか。', ko:'세기는 괜찮으세요?', kana:'このつよさでいいですか。'},
+ {zh:'太重太輕請說', say:'太重或太輕請說。', en:'If it hurts, please tell me.', ja:'痛かったら教えてください。', ko:'너무 세거나 약하면 말씀해 주세요.', kana:'いたかったらおしえてください。'},
+ {zh:'請翻身', say:'請翻身。', en:'Please turn over.', ja:'反対を向いてください。', ko:'돌아누워 주세요.', kana:'はんたいをむいてください。'},
+ {zh:'喝杯溫水', say:'請喝杯溫水。', en:'Please drink plenty of warm water.', ja:'温かい水をたくさん飲んでください。', ko:'따뜻한 물을 많이 드세요.', kana:'あたたかいみずをたくさんのんでください。'},
+ {zh:'請問要幾分鐘', say:'請問要幾分鐘？', en:'How many minutes would you like?', ja:'何分になさいますか。', ko:'몇 분으로 하시겠어요?', kana:'なんぷんになさいますか。'},
+ {zh:'謝謝光臨', say:'謝謝光臨。', en:'Thank you for coming today.', ja:'本日はお疲れさまでした。', ko:'감사합니다. 또 오세요.', kana:'ほんじつはおつかれさまでした。'}
+];
+</script>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, attrs, text) {
+    var e = document.createElement(tag);
+    if (attrs) Object.keys(attrs).forEach(function (k) {
+      if (k === 'class') e.className = attrs[k]; else e.setAttribute(k, attrs[k]);
+    });
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+
+  /* ---------- 本機儲存 ---------- */
+  var P = 'daidaiLang.';
+  var LS = {
+    theme: P + 'theme', rate: P + 'rate', lang: P + 'lang', tab: P + 'tab',
+    key: P + 'geminiKey', model: P + 'model', partner: P + 'partner',
+    talkMode: P + 'talkMode', cat: P + 'cat', custom: P + 'custom',
+    quiz: P + 'quiz.', log: P + 'interpLog'
+  };
+  function lsGet(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { /* 忽略 */ } }
+  function lsJson(k, d) { try { var v = lsGet(k, ''); return v ? JSON.parse(v) : d; } catch (e) { return d; } }
+
+  /* ---------- 語言 ---------- */
+  var lang = lsGet(LS.lang, 'en') === 'ja' ? 'ja' : 'en';
+  var LANG_NAME = { en: '英文', ja: '日文', ko: '韓文', zh: '中文' };
+  var LANG_CODE = { en: 'en-US', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-TW' };
+  function flOf(s) { return lang === 'ja' ? s.ja : s.en; }
+
+  /* ---------- 播報與朗讀 ---------- */
+  var rateMode = lsGet(LS.rate, 'normal');
+  if (['slow', 'normal', 'fast'].indexOf(rateMode) < 0) rateMode = 'normal';
+  var RATE = { slow: 0.7, normal: 1.0, fast: 1.4 };
+  var RATE_NAME = { slow: '慢（0.7倍）', normal: '正常', fast: '快' };
+
+  function announce(msg) {
+    var live = $('a11y-live');
+    live.textContent = '';
+    setTimeout(function () { live.textContent = msg; }, 30);
+  }
+  var voiceCache = {};
+  function pickVoice(code) {
+    if (!window.speechSynthesis) return null;
+    if (voiceCache[code]) return voiceCache[code];
+    var vs = [];
+    try { vs = window.speechSynthesis.getVoices() || []; } catch (e) { vs = []; }
+    var want = code.toLowerCase();
+    var pre = want.slice(0, 2);
+    var best = null;
+    vs.forEach(function (v) { var l = (v.lang || '').replace('_', '-').toLowerCase(); if (!best && l === want) best = v; });
+    if (!best && pre === 'zh') vs.forEach(function (v) { var l = (v.lang || '').toLowerCase(); if (!best && /^zh-(hk|hant)/.test(l)) best = v; });
+    if (!best) vs.forEach(function (v) { var l = (v.lang || '').toLowerCase(); if (!best && l.indexOf(pre) === 0) best = v; });
+    if (best) voiceCache[code] = best;
+    return best;
+  }
+  if (window.speechSynthesis) {
+    try { window.speechSynthesis.addEventListener('voiceschanged', function () { voiceCache = {}; }); } catch (e) { /* 忽略 */ }
+  }
+  var speakToken = 0;
+  function stopSpeak() {
+    speakToken++;
+    if (window.speechSynthesis) { try { window.speechSynthesis.cancel(); } catch (e) { /* 忽略 */ } }
+  }
+  // 依序唸出 [{text, lang, rate}]；lang 是 en/ja/ko/zh
+  function speakSeq(items, onDone) {
+    if (!window.speechSynthesis || typeof SpeechSynthesisUtterance !== 'function') { if (onDone) onDone(); return; }
+    stopSpeak();
+    var token = speakToken;
+    items = items.filter(function (it) { return it && it.text; });
+    var i = 0;
+    function next() {
+      if (token !== speakToken) return;
+      if (i >= items.length) { if (onDone) onDone(); return; }
+      var it = items[i++];
+      try {
+        var u = new SpeechSynthesisUtterance(String(it.text));
+        var code = LANG_CODE[it.lang] || 'zh-TW';
+        u.lang = code;
+        u.rate = it.rate || RATE[rateMode] || 1;
+        var v = pickVoice(code);
+        if (v) u.voice = v;
+        u.onend = next;
+        u.onerror = next;
+        window.speechSynthesis.speak(u);
+      } catch (e) { next(); }
+    }
+    next();
+  }
+  function speak(text, l, rate) { speakSeq([{ text: text, lang: l || 'zh', rate: rate }]); }
+
+  function applyRateButton() { $('btn-rate').textContent = '語速：' + RATE_NAME[rateMode]; }
+  $('btn-rate').addEventListener('click', function () {
+    rateMode = rateMode === 'slow' ? 'normal' : (rateMode === 'normal' ? 'fast' : 'slow');
+    lsSet(LS.rate, rateMode);
+    applyRateButton();
+    announce('語速：' + RATE_NAME[rateMode]);
+    speak('語速' + (rateMode === 'slow' ? '慢' : RATE_NAME[rateMode]), 'zh');
+  });
+  $('btn-stop').addEventListener('click', function () { stopSpeak(); announce('已停止朗讀'); });
+
+  /* ---------- 外觀 ---------- */
+  var theme = lsGet(LS.theme, 'normal') === 'contrast' ? 'contrast' : 'normal';
+  function applyTheme() {
+    document.documentElement.setAttribute('data-theme', theme);
+    var b = $('btn-theme');
+    b.textContent = theme === 'contrast' ? '外觀：黑底高對比' : '外觀：一般版';
+    b.setAttribute('aria-pressed', theme === 'contrast' ? 'true' : 'false');
+    var meta = document.querySelector('meta[name="color-scheme"]');
+    if (!meta) { meta = document.createElement('meta'); meta.setAttribute('name', 'color-scheme'); document.head.appendChild(meta); }
+    meta.setAttribute('content', theme === 'contrast' ? 'dark' : 'light');
+  }
+  $('btn-theme').addEventListener('click', function () {
+    theme = theme === 'contrast' ? 'normal' : 'contrast';
+    lsSet(LS.theme, theme);
+    applyTheme();
+    announce('已換成' + (theme === 'contrast' ? '黑底高對比' : '一般版'));
+  });
+
+  /* ---------- 自訂課程包 ---------- */
+  var custom = [];
+  function loadCustom() {
+    var arr = lsJson(LS.custom, []);
+    custom = Array.isArray(arr) ? arr.filter(function (s) { return s && s.id && s.zh && (s.en || s.ja); }) : [];
+  }
+  function saveCustom() { lsSet(LS.custom, JSON.stringify(custom)); }
+  function allSentences() {
+    var out = SENTENCES.map(function (s, i) { var o = Object.assign({}, s); o.id = 'b' + i; o.builtin = true; return o; });
+    custom.forEach(function (s) { out.push(Object.assign({}, s, { builtin: false })); });
+    return out;
+  }
+  function catName(c) { for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === c) return CATS[i][1]; return '生活旅遊'; }
+
+  /* ---------- 分頁 ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tabs [role="tab"]'));
+  var currentTab = 'tab-ai';
+  function selectTab(id, focus) {
+    var t = $(id) || tabs[0];
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+      x.tabIndex = on ? 0 : -1;
+      $(x.getAttribute('aria-controls')).hidden = !on;
+    });
+    currentTab = t.id;
+    lsSet(LS.tab, t.id);
+    if (t.id === 'tab-listen') renderListen();
+    if (t.id === 'tab-ai') updateAiKeyBox();
+    if (t.id === 'tab-set') { updateKeyStatus(); updatePackCount(); }
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { selectTab(t.id, false); });
+    t.addEventListener('keydown', function (e) {
+      var n = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + tabs.length) % tabs.length;
+      else if (e.key === 'Home') n = 0;
+      else if (e.key === 'End') n = tabs.length - 1;
+      if (n !== null) { e.preventDefault(); selectTab(tabs[n].id, true); }
+    });
+  });
+
+  /* ---------- 1 從零打底 ---------- */
+  function buildKana() {
+    var box = $('kana-rows');
+    clear(box);
+    KANA_ROWS.forEach(function (r) {
+      var h = el('h3', null, r[0]);
+      box.appendChild(h);
+      var g = el('div', { 'class': 'kana-grid', role: 'group', 'aria-label': r[0] });
+      for (var i = r[1]; i < r[2]; i++) {
+        (function (k, idx) {
+          var b = el('button', { type: 'button', 'data-kana': String(idx), 'aria-pressed': 'false' });
+          b.appendChild(el('span', { 'aria-hidden': 'true' }, k[0]));
+          b.appendChild(el('span', { 'class': 'sub', 'aria-hidden': 'true' }, k[1]));
+          b.setAttribute('aria-label', k[0] + '，' + k[1]);
+          b.setAttribute('lang', 'ja');
+          b.addEventListener('click', function () { showKana(idx); });
+          g.appendChild(b);
+        })(KANA[i], i);
+      }
+      box.appendChild(g);
+    });
+  }
+  function showKana(idx) {
+    var k = KANA[idx];
+    document.querySelectorAll('#kana-rows button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-kana') === String(idx) ? 'true' : 'false'); });
+    var body = $('kana-detail-body');
+    clear(body);
+    body.appendChild(el('p', { 'class': 'big', lang: 'ja' }, k[0]));
+    body.appendChild(el('p', null, '羅馬拼音：' + k[1]));
+    body.appendChild(el('p', null, '白話諧音：' + k[2]));
+    body.appendChild(el('p', null, '記憶口訣：' + k[3]));
+    var w = el('p', null, '常用單字：');
+    w.appendChild(el('span', { lang: 'ja' }, k[4]));
+    w.appendChild(document.createTextNode('（' + k[6] + '）'));
+    body.appendChild(w);
+    var wb = el('button', { type: 'button', id: 'btn-kana-word' }, '唸單字');
+    wb.addEventListener('click', function () { speakSeq([{ text: k[5], lang: 'ja' }]); });
+    body.appendChild(wb);
+    speakSeq([{ text: k[0], lang: 'ja' }]);
+    announce(k[0] + '，' + k[1] + '，諧音' + k[2] + '。' + k[3]);
+  }
+  function buildLetters() {
+    var g = $('letter-grid');
+    clear(g);
+    LETTERS.forEach(function (L, idx) {
+      var b = el('button', { type: 'button', 'data-letter': String(idx), 'aria-pressed': 'false', 'aria-label': L[0] + '，' + L[2] }, L[0]);
+      b.addEventListener('click', function () { showLetter(idx); });
+      g.appendChild(b);
+    });
+  }
+  function showLetter(idx) {
+    var L = LETTERS[idx];
+    document.querySelectorAll('#letter-grid button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-letter') === String(idx) ? 'true' : 'false'); });
+    var body = $('letter-detail-body');
+    clear(body);
+    body.appendChild(el('p', { 'class': 'big' }, L[0] + ' ' + L[0].toLowerCase()));
+    body.appendChild(el('p', null, '字母讀音：' + L[1]));
+    body.appendChild(el('p', null, '代表字：' + L[2] + '（' + L[3] + '）'));
+    body.appendChild(el('p', null, '白話提示：' + L[4]));
+    var wb = el('button', { type: 'button', id: 'btn-letter-word' }, '唸代表字');
+    wb.addEventListener('click', function () { speakSeq([{ text: L[2], lang: 'en' }]); });
+    body.appendChild(wb);
+    speakSeq([{ text: L[0], lang: 'en' }, { text: L[2], lang: 'en' }]);
+    announce(L[0] + '，讀音' + L[1] + '，代表字 ' + L[2] + '，' + L[3]);
+  }
+  function buildBasic() {
+    var ul = $('basic-list');
+    clear(ul);
+    BASIC_EN.forEach(function (s, i) {
+      var li = el('li');
+      li.appendChild(el('p', { 'class': 's-zh' }, s[0]));
+      li.appendChild(el('p', { 'class': 's-fl', lang: 'en' }, s[1]));
+      li.appendChild(el('p', { 'class': 's-hint' }, '諧音：' + s[2]));
+      var b1 = el('button', { type: 'button' }, '唸這句');
+      b1.addEventListener('click', function () { speakSeq([{ text: s[0], lang: 'zh' }, { text: s[1], lang: 'en' }]); });
+      var b2 = el('button', { type: 'button' }, '慢速唸');
+      b2.addEventListener('click', function () { speakSeq([{ text: s[1], lang: 'en', rate: 0.7 }]); });
+      li.appendChild(b1); li.appendChild(b2);
+      ul.appendChild(li);
+    });
+  }
+  function renderBase() {
+    $('base-ja').hidden = lang !== 'ja';
+    $('base-en').hidden = lang !== 'en';
+    $('base-title').textContent = lang === 'ja' ? '從零打底：日文五十音' : '從零打底：英文';
+  }
+
+  /* ---------- 2 跟讀與播音卡 ---------- */
+  var talkMode = lsGet(LS.talkMode, 'shadow') === 'board' ? 'board' : 'shadow';
+  var cat = lsGet(LS.cat, 'all');
+  if (cat !== 'all' && !CATS.some(function (c) { return c[0] === cat; })) cat = 'all';
+  function buildCats() {
+    var box = $('cat-choices');
+    clear(box);
+    [['all', '全部']].concat(CATS).forEach(function (c) {
+      var b = el('button', { type: 'button', 'data-cat': c[0], 'aria-pressed': c[0] === cat ? 'true' : 'false' }, c[1]);
+      b.addEventListener('click', function () {
+        cat = c[0]; lsSet(LS.cat, cat);
+        box.querySelectorAll('button').forEach(function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-cat') === cat ? 'true' : 'false'); });
+        renderTalk();
+        announce('分類：' + c[1]);
+      });
+      box.appendChild(b);
+    });
+  }
+  function filteredSentences() {
+    return allSentences().filter(function (s) { return cat === 'all' || s.c === cat; });
+  }
+  function hintOf(s) {
+    if (lang === 'ja') return '讀音：' + (s.kana || s.ja) + (s.romaji ? '（' + s.romaji + '）' : '');
+    return s.romajiEn ? '諧音：' + s.romajiEn : '';
+  }
+  function normSpeech(t) {
+    t = String(t || '').toLowerCase();
+    try { t = t.normalize('NFKC'); } catch (e) { /* 忽略 */ }
+    return t.replace(/[\s\u3000.,!?;:'"’‘“”\-，。！？、；：「」『』（）()・…]/g, '');
+  }
+  function kataToHira(t) {
+    return String(t || '').replace(/[\u30a1-\u30f6]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0x60); });
+  }
+  function similarity(a, b) {
+    a = normSpeech(a); b = normSpeech(b);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    var m = a.length, n = b.length, prev = [], cur = [], i, j;
+    for (j = 0; j <= n; j++) prev[j] = j;
+    for (i = 1; i <= m; i++) {
+      cur[0] = i;
+      for (j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = cur.slice();
+    }
+    return 1 - prev[n] / Math.max(m, n);
+  }
+  function shadowCheck(s, heard) {
+    var targets = lang === 'ja' ? [s.ja, s.kana] : [s.en];
+    var h = lang === 'ja' ? kataToHira(heard) : heard;
+    var best = 0;
+    targets.forEach(function (t) { if (t) best = Math.max(best, similarity(h, lang === 'ja' ? kataToHira(t) : t)); });
+    var msg;
+    if (best >= 0.85) msg = '很棒，唸得很清楚！';
+    else if (best >= 0.55) msg = '很接近了，再聽一次慢慢唸。';
+    else msg = '好像不太一樣，先聽一次再試試。';
+    return msg + '聽到的是：' + heard;
+  }
+  function renderTalk() {
+    $('mode-shadow').setAttribute('aria-pressed', talkMode === 'shadow' ? 'true' : 'false');
+    $('mode-board').setAttribute('aria-pressed', talkMode === 'board' ? 'true' : 'false');
+    $('shadow-area').hidden = talkMode !== 'shadow';
+    $('board-area').hidden = talkMode !== 'board';
+    var list = filteredSentences();
+    $('talk-count').textContent = '目前' + LANG_NAME[lang] + '，共 ' + list.length + ' 句。';
+    if (talkMode === 'shadow') renderShadow(list); else renderBoard(list);
+  }
+  function renderShadow(list) {
+    var ul = $('sentence-list');
+    clear(ul);
+    list.forEach(function (s, i) {
+      var li = el('li', { 'data-sid': s.id });
+      li.appendChild(el('span', { 'class': 's-cat' }, catName(s.c) + (s.builtin ? '' : '（匯入）')));
+      li.appendChild(el('p', { 'class': 's-zh' }, (i + 1) + '. ' + s.zh));
+      if (flOf(s)) li.appendChild(el('p', { 'class': 's-fl', lang: lang }, flOf(s)));
+      else li.appendChild(el('p', { 'class': 's-fl note' }, '這句沒有' + LANG_NAME[lang] + '。'));
+      var h = hintOf(s);
+      if (h) li.appendChild(el('p', { 'class': 's-hint' }, h));
+      var b1 = el('button', { type: 'button' }, '唸中文＋外語');
+      b1.addEventListener('click', function () { speakSeq([{ text: s.zh, lang: 'zh' }, { text: flOf(s), lang: lang }]); });
+      var b2 = el('button', { type: 'button' }, '只唸外語（慢速）');
+      b2.addEventListener('click', function () { speakSeq([{ text: flOf(s), lang: lang, rate: 0.7 }]); });
+      var b3 = el('button', { type: 'button', 'aria-pressed': 'false' }, '換我唸');
+      var st = el('p', { 'class': 'status', role: 'status', 'aria-live': 'polite' });
+      b3.addEventListener('click', function () { startShadow(s, b3, st); });
+      li.appendChild(b1); li.appendChild(b2); li.appendChild(b3); li.appendChild(st);
+      ul.appendChild(li);
+    });
+  }
+  var boardCurrent = null;
+  function renderBoard(list) {
+    var box = $('board-list');
+    clear(box);
+    list.forEach(function (s) {
+      var b = el('button', { type: 'button', 'data-sid': s.id, 'aria-pressed': boardCurrent && boardCurrent.id === s.id ? 'true' : 'false' }, s.zh);
+      b.addEventListener('click', function () { playBoard(s); });
+      box.appendChild(b);
+    });
+    updateBoardShow();
+  }
+  function updateBoardShow() {
+    var s = boardCurrent;
+    var fl = $('board-fl');
+    fl.setAttribute('lang', lang);
+    if (!s) { fl.textContent = '點下面的中文，這裡會顯示外語。'; $('board-zh').textContent = ''; return; }
+    fl.textContent = flOf(s) || '（這句沒有' + LANG_NAME[lang] + '）';
+    $('board-zh').textContent = s.zh + (lang === 'ja' && s.kana ? '　讀音：' + s.kana : '');
+  }
+  function playBoard(s) {
+    boardCurrent = s;
+    document.querySelectorAll('#board-list button').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-sid') === s.id ? 'true' : 'false'); });
+    updateBoardShow();
+    speakSeq([{ text: flOf(s), lang: lang }]);
+    announce(s.zh + '。' + (flOf(s) || ''));
+  }
+  $('btn-board-again').addEventListener('click', function () { if (boardCurrent) speakSeq([{ text: flOf(boardCurrent), lang: lang }]); else announce('請先點下面的中文。'); });
+  $('btn-board-slow').addEventListener('click', function () { if (boardCurrent) speakSeq([{ text: flOf(boardCurrent), lang: lang, rate: 0.7 }]); else announce('請先點下面的中文。'); });
+  function setTalkMode(m) {
+    talkMode = m; lsSet(LS.talkMode, m);
+    renderTalk();
+    announce(m === 'board' ? '工作播音卡模式' : '跟讀練習模式');
+  }
+  $('mode-shadow').addEventListener('click', function () { setTalkMode('shadow'); });
+  $('mode-board').addEventListener('click', function () { setTalkMode('board'); });
+
+  /* ---------- 語音辨識 ---------- */
+  var activeRec = null, activeBtn = null;
+  function resetBtn(btn, label) { if (btn) { btn.textContent = label; btn.setAttribute('aria-pressed', 'false'); } }
+  function listen(code, btn, label, statusEl, onText, prompt) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (typeof SR !== 'function') {
+      statusEl.textContent = '這個瀏覽器不能用語音輸入，請改用打字，或換 Chrome 再試。';
+      announce(statusEl.textContent);
+      return false;
+    }
+    if (activeRec) {
+      var same = activeBtn === btn;
+      try { activeRec.stop(); } catch (e) { /* 忽略 */ }
+      activeRec = null;
+      if (activeBtn) { resetBtn(activeBtn, activeBtn.getAttribute('data-label') || label); }
+      activeBtn = null;
+      if (same) { statusEl.textContent = '已停止聆聽。'; announce('已停止聆聽'); return true; }
+    }
+    try {
+      stopSpeak();
+      var rec = new SR();
+      activeRec = rec; activeBtn = btn;
+      btn.setAttribute('data-label', label);
+      rec.lang = code;
+      rec.interimResults = false;
+      rec.continuous = false;
+      var got = false;
+      rec.onresult = function (ev) {
+        var t = '';
+        try { var rs = ev.results; for (var i = 0; i < rs.length; i++) if (rs[i] && rs[i][0]) t += rs[i][0].transcript || ''; } catch (e) { t = ''; }
+        t = t.trim();
+        if (!t) return;
+        got = true;
+        onText(t);
+      };
+      rec.onerror = function (ev) {
+        var err = ev && ev.error;
+        if (err === 'aborted') return;
+        statusEl.textContent = (err === 'not-allowed' || err === 'service-not-allowed') ? '沒有麥克風權限，請允許麥克風，或改用打字。' : '沒聽清楚，請再按一次。';
+        announce(statusEl.textContent);
+      };
+      rec.onend = function () {
+        if (activeRec === rec) { activeRec = null; activeBtn = null; }
+        resetBtn(btn, label);
+        if (!got && /聆聽中/.test(statusEl.textContent)) { statusEl.textContent = '沒聽到聲音，請再按一次。'; }
+      };
+      rec.start();
+      btn.textContent = '聆聽中…'; btn.setAttribute('aria-pressed', 'true');
+      statusEl.textContent = prompt || '聆聽中，請說話。';
+      announce(statusEl.textContent);
+      return true;
+    } catch (e) {
+      activeRec = null; activeBtn = null;
+      resetBtn(btn, label);
+      statusEl.textContent = '這個瀏覽器不能用語音輸入，請改用打字，或換 Chrome 再試。';
+      announce(statusEl.textContent);
+      return false;
+    }
+  }
+  function startShadow(s, btn, st) {
+    listen(LANG_CODE[lang], btn, '換我唸', st, function (t) {
+      st.textContent = shadowCheck(s, t);
+      announce(st.textContent);
+      speak(st.textContent.split('聽到的是')[0], 'zh');
+    }, '聆聽中，請用' + LANG_NAME[lang] + '唸這句。');
+  }
+
+  /* ---------- 3 聽力測驗與錯題 ---------- */
+  var quiz = null;
+  function emptyQuiz() { return { mode: 'all', pos: { all: 0, todo: 0, mix: 0, wrong: 0 }, mixOrder: [], rec: {}, opts: {} }; }
+  function loadQuiz() {
+    var q = lsJson(LS.quiz + lang, null);
+    quiz = emptyQuiz();
+    if (q && typeof q === 'object') {
+      if (['all', 'todo', 'mix', 'wrong'].indexOf(q.mode) >= 0) quiz.mode = q.mode;
+      if (q.pos) ['all', 'todo', 'mix', 'wrong'].forEach(function (m) { if (typeof q.pos[m] === 'number') quiz.pos[m] = q.pos[m]; });
+      if (Array.isArray(q.mixOrder)) quiz.mixOrder = q.mixOrder;
+      if (q.rec && typeof q.rec === 'object') quiz.rec = q.rec;
+      if (q.opts && typeof q.opts === 'object') quiz.opts = q.opts;
+    }
+  }
+  function saveQuiz() { lsSet(LS.quiz + lang, JSON.stringify(quiz)); }
+  function listenPool() { return allSentences().filter(function (s) { return !!flOf(s); }); }
+  function recOf(id) { return quiz.rec[id] || (quiz.rec[id] = { answered: false, correct: false, inWrong: false, wrongCount: 0, pending: false }); }
+  function shuffle(a) {
+    a = a.slice();
+    for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
+  }
+  function buildMix() {
+    var pool = listenPool();
+    var fresh = pool.filter(function (s) { var r = quiz.rec[s.id]; return !r || !r.answered; }).map(function (s) { return s.id; });
+    var wrong = pool.filter(function (s) { var r = quiz.rec[s.id]; return r && r.inWrong; }).map(function (s) { return s.id; });
+    var ids = fresh.concat(wrong.filter(function (id) { return fresh.indexOf(id) < 0; }));
+    quiz.mixOrder = shuffle(ids);
+    quiz.pos.mix = 0;
+    wrong.forEach(function (id) { quiz.rec[id].pending = true; });
+  }
+  function modeList() {
+    var pool = listenPool();
+    var m = quiz.mode;
+    if (m === 'all') return pool.map(function (s) { return { s: s, tag: '' }; });
+    if (m === 'todo') return pool.filter(function (s) { var r = quiz.rec[s.id]; return !r || !r.answered; }).map(function (s) { return { s: s, tag: '' }; });
+    if (m === 'wrong') return pool.filter(function (s) { var r = quiz.rec[s.id]; return r && r.inWrong; }).map(function (s) { return { s: s, tag: '錯題' }; });
+    var byId = {};
+    pool.forEach(function (s) { byId[s.id] = s; });
+    quiz.mixOrder = quiz.mixOrder.filter(function (id) { return !!byId[id]; });
+    return quiz.mixOrder.map(function (id) {
+      var r = quiz.rec[id];
+      return { s: byId[id], tag: (r && r.inWrong) ? '錯題複習' : '新題' };
+    });
+  }
+  function optionsFor(s) {
+    var saved = quiz.opts[s.id];
+    var pool = listenPool();
+    function exists(z) { return pool.some(function (x) { return x.zh === z; }); }
+    if (Array.isArray(saved) && saved.length === 4 && saved.indexOf(s.zh) >= 0 && saved.every(exists)) return saved;
+    var same = [], diff = [];
+    pool.forEach(function (x) {
+      if (x.zh === s.zh) return;
+      if (x.c === s.c) { if (same.indexOf(x.zh) < 0) same.push(x.zh); }
+      else if (diff.indexOf(x.zh) < 0) diff.push(x.zh);
+    });
+    diff = diff.filter(function (z) { return same.indexOf(z) < 0; });
+    var pick = shuffle(same).concat(shuffle(diff)).slice(0, 3);
+    var opts = shuffle([s.zh].concat(pick));
+    quiz.opts[s.id] = opts;
+    return opts;
+  }
+  function renderListen() {
+    if (!quiz) loadQuiz();
+    document.querySelectorAll('#panel-listen [data-mode]').forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === quiz.mode ? 'true' : 'false'); });
+    $('mix-tools').hidden = quiz.mode !== 'mix';
+    $('listen-title').textContent = '聽力測驗：' + LANG_NAME[lang];
+    var list = modeList();
+    var card = $('listen-card');
+    clear(card);
+    var pool = listenPool();
+    var answered = pool.filter(function (s) { var r = quiz.rec[s.id]; return r && r.answered; }).length;
+    var wrongN = pool.filter(function (s) { var r = quiz.rec[s.id]; return r && r.inWrong; }).length;
+    $('listen-progress').textContent = '題庫共 ' + pool.length + ' 題，已作答 ' + answered + ' 題，錯題 ' + wrongN + ' 題。';
+    if (!list.length) {
+      $('listen-empty').hidden = false;
+      $('listen-empty').textContent = quiz.mode === 'wrong' ? '目前沒有錯題。' : (quiz.mode === 'todo' ? '全部都作答完了，可以選「全部題目」再練一次。' : (quiz.mode === 'mix' ? '目前沒有可以混合的題目。' : '目前沒有題目。'));
+      return;
+    }
+    $('listen-empty').hidden = true;
+    var m = quiz.mode;
+    var pos = quiz.pos[m] || 0;
+    if (pos >= list.length) pos = list.length - 1;
+    if (pos < 0) pos = 0;
+    quiz.pos[m] = pos;
+    var item = list[pos];
+    var s = item.s;
+    $('listen-progress').textContent = '第 ' + (pos + 1) + ' 題，共 ' + list.length + ' 題。題庫共 ' + pool.length + ' 題，已作答 ' + answered + ' 題，錯題 ' + wrongN + ' 題。';
+
+    var head = el('p');
+    head.appendChild(el('span', { 'class': 'q-type' }, '聽力題'));
+    if (item.tag) head.appendChild(el('span', { 'class': 'q-tag' + (item.tag.indexOf('錯題') === 0 ? ' tag-wrong' : '') }, item.tag));
+    card.appendChild(head);
+    card.appendChild(el('p', { 'class': 's-zh', id: 'listen-stem' }, '請聽' + LANG_NAME[lang] + '，選出中文意思。'));
+    var play = el('button', { type: 'button', id: 'btn-listen-play', 'class': 'primary' }, '播放題目');
+    play.addEventListener('click', function () { speakSeq([{ text: flOf(s), lang: lang }]); });
+    var slow = el('button', { type: 'button', id: 'btn-listen-slow' }, '慢速重聽');
+    slow.addEventListener('click', function () { speakSeq([{ text: flOf(s), lang: lang, rate: 0.7 }]); });
+    card.appendChild(play); card.appendChild(slow);
+
+    var r = quiz.rec[s.id];
+    var review = (m === 'mix' || m === 'wrong');
+    var showResult = !!(r && r.answered && !(review && r.pending));
+
+    var opts = optionsFor(s);
+    var ob = el('div', { 'class': 'options', role: 'group', 'aria-label': '選項' });
+    var letters = ['A', 'B', 'C', 'D'];
+    opts.forEach(function (z, i) {
+      var b = el('button', { type: 'button', 'data-opt': String(i) }, letters[i] + '. ' + z);
+      if (showResult) {
+        b.disabled = true;
+        if (z === s.zh) { b.classList.add('opt-correct'); b.setAttribute('aria-label', letters[i] + '. ' + z + '，正確答案'); }
+        else if (z === r.chosen) { b.classList.add('opt-wrong'); b.setAttribute('aria-label', letters[i] + '. ' + z + '，你選的，答錯'); }
+      }
+      b.addEventListener('click', function () { answerListen(s, z, m); });
+      ob.appendChild(b);
+    });
+    card.appendChild(ob);
+
+    if (showResult) {
+      var fb = el('div', { 'class': 'feedback ' + (r.correct ? 'good' : 'bad'), id: 'listen-feedback', role: 'status', 'aria-live': 'polite' });
+      fb.appendChild(el('p', { 'class': 'verdict' }, r.correct ? '答對了！' : '答錯了。'));
+      if (!r.correct && r.chosen) fb.appendChild(el('p', null, '你選的：' + r.chosen));
+      var p1 = el('p', null, LANG_NAME[lang] + '：');
+      p1.appendChild(el('span', { lang: lang }, flOf(s)));
+      fb.appendChild(p1);
+      if (lang === 'ja' && s.kana) fb.appendChild(el('p', null, '讀音：' + s.kana));
+      fb.appendChild(el('p', null, '中文：' + s.zh));
+      card.appendChild(fb);
+      var again = el('button', { type: 'button', id: 'btn-listen-again-say' }, '再聽一次外語');
+      again.addEventListener('click', function () { speakSeq([{ text: flOf(s), lang: lang }]); });
+      card.appendChild(again);
+      if (r.correct && r.inWrong) {
+        var mk = el('button', { type: 'button', id: 'btn-mark-learned' }, '標記已學會（移出錯題本）');
+        mk.addEventListener('click', function () {
+          r.inWrong = false;
+          saveQuiz();
+          renderListen();
+          announce('已移出錯題本');
+          var nb = $('btn-listen-next'); if (nb && !nb.disabled) nb.focus(); else { var pb = $('btn-listen-play'); if (pb) pb.focus(); }
+        });
+        card.appendChild(mk);
+      }
+      if (!r.correct) {
+        var rt = el('button', { type: 'button', id: 'btn-listen-retry' }, '再答一次');
+        rt.addEventListener('click', function () {
+          r.pending = true;
+          quiz.opts[s.id] = null;
+          saveQuiz();
+          renderListen();
+          speakSeq([{ text: flOf(s), lang: lang }]);
+          var f = document.querySelector('#listen-card .options button'); if (f) f.focus();
+        });
+        card.appendChild(rt);
+      }
+    }
+
+    var nav = el('div', { 'class': 'nav-row' });
+    var prev = el('button', { type: 'button', id: 'btn-listen-prev' }, '上一題');
+    prev.disabled = pos === 0;
+    prev.addEventListener('click', function () { goListen(-1); });
+    var next = el('button', { type: 'button', id: 'btn-listen-next', 'class': 'primary' }, '下一題');
+    next.disabled = pos >= list.length - 1;
+    next.addEventListener('click', function () { goListen(1); });
+    nav.appendChild(prev); nav.appendChild(next);
+    card.appendChild(nav);
+    saveQuiz();
+  }
+  function answerListen(s, z, m) {
+    var r = recOf(s.id);
+    var ok = z === s.zh;
+    r.answered = true;
+    r.correct = ok;
+    r.chosen = z;
+    r.pending = false;
+    if (!ok) { r.inWrong = true; r.wrongCount = (r.wrongCount || 0) + 1; }
+    saveQuiz();
+    renderListen();
+    var msg = (ok ? '答對了！' : '答錯了。正確答案是：' + s.zh + '。') + LANG_NAME[lang] + '：' + flOf(s);
+    announce(msg);
+    speakSeq([{ text: ok ? '答對了' : ('答錯了。正確答案是' + s.zh), lang: 'zh' }, { text: flOf(s), lang: lang }]);
+  }
+  function goListen(d) {
+    var m = quiz.mode;
+    quiz.pos[m] = (quiz.pos[m] || 0) + d;
+    saveQuiz();
+    renderListen();
+    var list = modeList();
+    var it = list[quiz.pos[m]];
+    if (it) speakSeq([{ text: flOf(it.s), lang: lang }]);
+    var st = $('listen-stem'); if (st) { st.setAttribute('tabindex', '-1'); st.focus(); }
+  }
+  document.querySelectorAll('#panel-listen [data-mode]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var m = b.getAttribute('data-mode');
+      quiz.mode = m;
+      if (m === 'mix' && !quiz.mixOrder.length) buildMix();
+      if (m === 'wrong') {
+        quiz.pos.wrong = 0;
+        Object.keys(quiz.rec).forEach(function (id) { if (quiz.rec[id].inWrong) quiz.rec[id].pending = true; });
+      }
+      saveQuiz();
+      renderListen();
+      announce(b.textContent);
+    });
+  });
+  $('btn-reshuffle').addEventListener('click', function () {
+    buildMix();
+    saveQuiz();
+    renderListen();
+    announce('已重新洗牌');
+  });
+
+  /* ---------- Gemini ---------- */
+  var GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
+  var ORDER_SAVE = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
+  var ORDER_QUALITY = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+  function getKey() { return (lsGet(LS.key, '') || '').trim(); }
+  function getModelPref() {
+    var m = lsGet(LS.model, 'save');
+    return ['save', 'quality'].concat(ORDER_SAVE).indexOf(m) >= 0 ? m : 'save';
+  }
+  function modelChain() {
+    var pref = getModelPref();
+    var base = pref === 'quality' ? ORDER_QUALITY : ORDER_SAVE;
+    var chain = [];
+    if (ORDER_SAVE.indexOf(pref) >= 0) chain.push(pref);
+    base.forEach(function (m) { if (chain.indexOf(m) < 0) chain.push(m); });
+    return chain;
+  }
+  function isSwitchStatus(s) { return s === 404 || s === 429 || s === 500 || s === 502 || s === 503 || s === 504; }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function retryDelayMs() { var d = window.__langRetryDelayMs; return (typeof d === 'number' && d >= 0) ? d : 800; }
+  function geminiErrorMessage(status) {
+    if (status === 400 || status === 401 || status === 403) return '金鑰不對或沒有權限，請到「課程與設定」檢查金鑰。';
+    if (status === 429) return '今天的免費額度用完了，或太頻繁，請晚點再試。';
+    if (status === 404) return '找不到可用的模型，請稍後再試。';
+    return 'Google 服務目前太忙，請過幾分鐘再試。';
+  }
+  var lastModelUsed = '';
+  var modelLog = [];
+  async function geminiGenerate(body) {
+    var key = getKey();
+    if (!key) throw new Error('還沒放 Gemini 金鑰，請到「課程與設定」放金鑰。');
+    var chain = modelChain();
+    var lastStatus = 0;
+    for (var i = 0; i < chain.length; i++) {
+      var model = chain[i];
+      modelLog.push(model);
+      var res;
+      try {
+        res = await fetch(GEMINI_BASE + '/' + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(key), {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+        });
+      } catch (e) {
+        lastStatus = -1;
+        if (i < chain.length - 1) { await wait(retryDelayMs()); continue; }
+        throw new Error('連不上網路，請檢查網路後再試。');
+      }
+      if (res.ok) { lastModelUsed = model; return await res.json(); }
+      lastStatus = res.status;
+      if (isSwitchStatus(res.status) && i < chain.length - 1) { await wait(retryDelayMs()); continue; }
+      throw new Error(geminiErrorMessage(res.status));
+    }
+    throw new Error(geminiErrorMessage(lastStatus || 503));
+  }
+  function responseText(j) {
+    try { return (j.candidates[0].content.parts || []).map(function (p) { return p.text || ''; }).join(''); } catch (e) { return ''; }
+  }
+  function parseJsonLoose(text) {
+    var t = String(text || '').trim().replace(/^\s*```(?:json)?/i, '').replace(/```\s*$/, '').trim();
+    try { return JSON.parse(t); } catch (e) { /* 再試 */ }
+    var a = t.indexOf('{'), b = t.lastIndexOf('}');
+    try { if (a >= 0 && b > a) return JSON.parse(t.slice(a, b + 1)); } catch (e2) { /* 忽略 */ }
+    return null;
+  }
+
+  /* ---------- 4 口譯與 AI 對話 ---------- */
+  var partner = lsGet(LS.partner, '');
+  if (['en', 'ja', 'ko'].indexOf(partner) < 0) partner = lang;
+  var interpLog = lsJson(LS.log, []);
+  if (!Array.isArray(interpLog)) interpLog = [];
+  var lastInterp = null;
+  function updateAiKeyBox() {
+    var has = !!getKey();
+    $('ai-no-key').hidden = has;
+    $('ai-chat-nokey').hidden = has;
+    $('ai-area').hidden = !has;
+    showPartner();
+  }
+  function goKey() { selectTab('tab-set', false); $('key-heading').focus(); }
+  $('btn-go-key').addEventListener('click', goKey);
+  $('btn-go-key2').addEventListener('click', goKey);
+
+  /* 對方語言：三顆按鈕 */
+  var partnerBtns = ['en', 'ja', 'ko'].map(function (p) { return $('partner-' + p); });
+  function showPartner() {
+    partnerBtns.forEach(function (b) {
+      var on = b.getAttribute('data-p') === partner;
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+      b.tabIndex = on ? 0 : -1;
+    });
+  }
+  function setPartner(p, say) {
+    partner = p; lsSet(LS.partner, partner);
+    showPartner();
+    renderQuick();
+    if (say) announce('對方語言：' + LANG_NAME[partner]);
+  }
+  partnerBtns.forEach(function (b, i) {
+    b.addEventListener('click', function () { setPartner(b.getAttribute('data-p'), true); });
+    b.addEventListener('keydown', function (e) {
+      var n = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % 3;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i + 2) % 3;
+      if (n !== null) { e.preventDefault(); setPartner(partnerBtns[n].getAttribute('data-p'), true); partnerBtns[n].focus(); }
+    });
+  });
+
+  /* 常用接客句：免連網，點一下顯示大字外語並唸出 */
+  var quickCurrent = -1;
+  function buildQuick() {
+    var box = $('quick-list');
+    clear(box);
+    QUICK.forEach(function (q, i) {
+      var b = el('button', { type: 'button', 'data-qi': String(i), 'aria-pressed': 'false' }, q.zh);
+      b.addEventListener('click', function () { playQuick(i); });
+      box.appendChild(b);
+    });
+  }
+  function renderQuick() {
+    document.querySelectorAll('#quick-list button').forEach(function (b) {
+      b.setAttribute('aria-pressed', +b.getAttribute('data-qi') === quickCurrent ? 'true' : 'false');
+    });
+  }
+  function showResult(src, out, outLang, read) {
+    $('interp-result').hidden = false;
+    $('interp-src').textContent = src;
+    $('interp-out').textContent = out;
+    $('interp-out').setAttribute('lang', outLang);
+    $('interp-read').textContent = read || '';
+  }
+  function playQuick(i) {
+    var q = QUICK[i];
+    quickCurrent = i;
+    renderQuick();
+    var out = q[partner];
+    var read = partner === 'ja' && q.kana ? '讀音：' + q.kana : '';
+    lastInterp = { dir: 'quick', src: q.say, out: out, to: partner, lang: partner };
+    showResult(q.say, out, partner, read);
+    $('interp-status').textContent = '已用' + LANG_NAME[partner] + '唸給對方聽。';
+    announce(q.say + LANG_NAME[partner] + '：' + out);
+    speakSeq([{ text: out, lang: partner }]);
+  }
+  function addLog(entry) {
+    interpLog.unshift(entry);
+    interpLog = interpLog.slice(0, 15);
+    lsSet(LS.log, JSON.stringify(interpLog));
+    renderLog();
+  }
+  function renderLog() {
+    var ul = $('interp-log');
+    clear(ul);
+    $('interp-log-empty').hidden = interpLog.length > 0;
+    interpLog.forEach(function (e) {
+      var li = el('li');
+      li.appendChild(el('p', null, (e.dir === 'me' ? '我說：' : '對方說：') + e.src));
+      var p = el('p', null, '翻譯：');
+      p.appendChild(el('span', { lang: e.dir === 'me' ? e.to : 'zh' }, e.out));
+      li.appendChild(p);
+      var b = el('button', { type: 'button' }, '唸翻譯');
+      b.addEventListener('click', function () { speakSeq([{ text: e.out, lang: e.dir === 'me' ? e.to : 'zh' }]); });
+      li.appendChild(b);
+      ul.appendChild(li);
+    });
+  }
+  $('btn-interp-clear').addEventListener('click', function () { interpLog = []; lsDel(LS.log); renderLog(); announce('已清除口譯紀錄'); });
+
+  var interpBusy = false;
+  async function translate(dir, text) {
+    text = String(text || '').trim();
+    if (!text) { $('interp-status').textContent = '請先說或輸入要翻譯的話。'; announce($('interp-status').textContent); return; }
+    if (interpBusy) return;
+    interpBusy = true;
+    $('interp-status').textContent = '翻譯中…';
+    announce('翻譯中');
+    var to = partner;
+    var prompt;
+    if (dir === 'me') {
+      prompt = '你是專業口譯員。請把下面的繁體中文翻成自然、口語、有禮貌的' + LANG_NAME[to] + '，適合當面說話使用。只輸出 JSON：{"translation":"翻譯結果"}，不要其他文字。\n\n中文：' + text;
+    } else {
+      prompt = '你是專業口譯員。下面是對方說的' + LANG_NAME[to] + '，請翻成台灣人聽得懂的白話繁體中文。只輸出 JSON：{"translation":"翻譯結果"}，不要其他文字。\n\n原文：' + text;
+    }
+    try {
+      var j = await geminiGenerate({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
+      var raw = responseText(j);
+      var o = parseJsonLoose(raw);
+      var out = o && typeof o.translation === 'string' ? o.translation.trim() : String(raw || '').trim();
+      if (!out) throw new Error('沒有拿到翻譯，請再試一次。');
+      lastInterp = { dir: dir, src: text, out: out, to: to, lang: dir === 'me' ? to : 'zh' };
+      quickCurrent = -1; renderQuick();
+      showResult((dir === 'me' ? '我說：' : '對方說：') + text, out, dir === 'me' ? to : 'zh', '');
+      $('interp-status').textContent = dir === 'me' ? '已翻成' + LANG_NAME[to] + '，唸給對方聽。' : '已翻成中文，唸給你聽。';
+      announce($('interp-status').textContent + out);
+      speakSeq([{ text: out, lang: dir === 'me' ? to : 'zh' }]);
+      addLog(lastInterp);
+    } catch (e) {
+      $('interp-status').textContent = (e && e.message) || '翻譯失敗，請再試一次。';
+      announce($('interp-status').textContent);
+    }
+    interpBusy = false;
+  }
+  function needKey(statusEl) {
+    if (getKey()) return false;
+    statusEl.textContent = '要先放金鑰才能翻譯。下面的常用接客句不用金鑰也能用。';
+    announce(statusEl.textContent);
+    return true;
+  }
+  $('btn-me-speak').addEventListener('click', function () {
+    if (needKey($('interp-listen-status'))) return;
+    listen('zh-TW', this, '我講中文（翻給對方聽）', $('interp-listen-status'), function (t) { $('interp-listen-status').textContent = '聽到：' + t; translate('me', t); }, '聆聽中，請說中文。說完會自動翻譯。');
+  });
+  $('btn-them-speak').addEventListener('click', function () {
+    if (needKey($('interp-listen-status'))) return;
+    listen(LANG_CODE[partner], this, '對方講外語（翻給我聽）', $('interp-listen-status'), function (t) { $('interp-listen-status').textContent = '聽到：' + t; translate('them', t); }, '聆聽中，請對方說' + LANG_NAME[partner] + '。說完會自動翻譯。');
+  });
+  $('btn-me-type').addEventListener('click', function () { if (needKey($('interp-status'))) return; translate('me', $('type-text').value); });
+  $('btn-them-type').addEventListener('click', function () { if (needKey($('interp-status'))) return; translate('them', $('type-text').value); });
+  $('type-text').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('btn-me-type').click(); } });
+  $('btn-interp-again').addEventListener('click', function () { if (lastInterp) speakSeq([{ text: lastInterp.out, lang: lastInterp.lang }]); });
+  $('btn-interp-slow').addEventListener('click', function () { if (lastInterp) speakSeq([{ text: lastInterp.out, lang: lastInterp.lang, rate: 0.7 }]); });
+
+  var chat = [];
+  var chatBusy = false;
+  var SCENES = {
+    massage: '場景：台灣的按摩店。AI 扮演外國客人，使用者是按摩師。可以談到選方案、時間、價錢、身體狀況、力道。',
+    restaurant: '場景：日本餐廳點餐。AI 扮演店員，使用者是客人。',
+    travel: '場景：在國外搭車或問路。AI 扮演路人或站務人員，使用者是旅客。',
+    free: '場景：自由聊天練習。AI 扮演友善的外國人。'
+  };
+  function renderChat() {
+    var ul = $('chat-log');
+    clear(ul);
+    chat.forEach(function (m) {
+      var li = el('li', { 'class': m.role === 'ai' ? 'ai' : 'me' });
+      if (m.role === 'me') {
+        li.appendChild(el('p', { 'class': 'who' }, '我'));
+        li.appendChild(el('p', null, m.text));
+      } else {
+        li.appendChild(el('p', { 'class': 'who' }, 'AI'));
+        li.appendChild(el('p', { lang: lang }, m.reply));
+        if (m.kana && lang === 'ja') li.appendChild(el('p', { 'class': 'note' }, '讀音：' + m.kana));
+        li.appendChild(el('p', null, '中文：' + m.zh));
+        if (m.tip) li.appendChild(el('p', null, '小提醒：' + m.tip));
+        var b = el('button', { type: 'button' }, '再聽 AI 說');
+        b.addEventListener('click', function () { speakSeq([{ text: m.reply, lang: lang }]); });
+        var b2 = el('button', { type: 'button' }, '慢速聽');
+        b2.addEventListener('click', function () { speakSeq([{ text: m.reply, lang: lang, rate: 0.7 }]); });
+        li.appendChild(b); li.appendChild(b2);
+      }
+      ul.appendChild(li);
+    });
+  }
+  async function chatTurn(userText, start) {
+    if (chatBusy) return;
+    if (!start) {
+      userText = String(userText || '').trim();
+      if (!userText) { $('chat-status').textContent = '請先說或輸入想說的話。'; announce($('chat-status').textContent); return; }
+      chat.push({ role: 'me', text: userText });
+      $('chat-text').value = '';
+      renderChat();
+    }
+    chatBusy = true;
+    $('chat-status').textContent = 'AI 回覆中…';
+    var L = LANG_NAME[lang];
+    var sys = '你是陪台灣視障朋友練習' + L + '口說的老師。' + (SCENES[$('scene-select').value] || SCENES.free) +
+      '請用簡短、自然、簡單的' + L + '回覆，一次一到兩句。' +
+      '只輸出 JSON：{"reply":"你的' + L + '回覆"' + (lang === 'ja' ? ',"kana":"回覆的平假名讀音"' : '') + ',"zh":"回覆的白話繁體中文翻譯","tip":"一句繁體中文小提醒，說明使用者剛才的用字或語氣可以怎麼更好；如果是開場就給一句這個情境的說法建議"}。';
+    var contents = [{ role: 'user', parts: [{ text: sys + (start ? '\n\n請由你先開口，開始這個情境的對話。' : '') }] }];
+    chat.forEach(function (m) {
+      if (m.role === 'me') contents.push({ role: 'user', parts: [{ text: m.text }] });
+      else contents.push({ role: 'model', parts: [{ text: JSON.stringify({ reply: m.reply, zh: m.zh, tip: m.tip }) }] });
+    });
+    try {
+      var j = await geminiGenerate({ contents: contents, generationConfig: { temperature: 0.6, responseMimeType: 'application/json' } });
+      var raw = responseText(j);
+      var o = parseJsonLoose(raw) || {};
+      var reply = typeof o.reply === 'string' ? o.reply.trim() : String(raw || '').trim();
+      if (!reply) throw new Error('AI 沒有回覆，請再試一次。');
+      var m = { role: 'ai', reply: reply, kana: typeof o.kana === 'string' ? o.kana : '', zh: typeof o.zh === 'string' ? o.zh : '', tip: typeof o.tip === 'string' ? o.tip : '' };
+      chat.push(m);
+      renderChat();
+      $('chat-status').textContent = 'AI：' + reply + '。中文：' + m.zh;
+      announce($('chat-status').textContent + (m.tip ? '。小提醒：' + m.tip : ''));
+      speakSeq([{ text: reply, lang: lang }]);
+    } catch (e) {
+      $('chat-status').textContent = (e && e.message) || 'AI 回覆失敗，請再試一次。';
+      announce($('chat-status').textContent);
+    }
+    chatBusy = false;
+  }
+  $('btn-chat-start').addEventListener('click', function () { chat = []; renderChat(); chatTurn('', true); });
+  $('btn-chat-send').addEventListener('click', function () { chatTurn($('chat-text').value, false); });
+  $('btn-chat-reset').addEventListener('click', function () { chat = []; renderChat(); $('chat-text').value = ''; $('chat-status').textContent = '已重新開始。'; announce('已重新開始'); });
+  $('scene-select').addEventListener('change', function () { chat = []; renderChat(); announce('情境：' + this.options[this.selectedIndex].text); });
+  $('btn-chat-voice').addEventListener('click', function () {
+    listen('zh-TW', this, '用說的', $('chat-status'), function (t) { $('chat-text').value = ($('chat-text').value ? $('chat-text').value + ' ' : '') + t; $('chat-status').textContent = '已填入：' + t + '。按「送出」。'; announce($('chat-status').textContent); }, '聆聽中，請說話。');
+  });
+
+  /* ---------- 5 設定 ---------- */
+  function updateKeyStatus(msg) {
+    $('key-status').textContent = msg != null ? msg : (getKey() ? '已儲存金鑰' : '尚未儲存金鑰');
+  }
+  $('btn-key-show').addEventListener('click', function () {
+    var i = $('key-input');
+    var show = i.type === 'password';
+    i.type = show ? 'text' : 'password';
+    this.textContent = show ? '隱藏金鑰' : '顯示金鑰';
+    this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    announce(show ? '已顯示金鑰' : '已隱藏金鑰');
+  });
+  $('btn-key-save').addEventListener('click', function () {
+    var v = $('key-input').value.trim();
+    if (!v) { updateKeyStatus('請先貼上金鑰。'); announce('請先貼上金鑰。'); $('key-input').focus(); return; }
+    lsSet(LS.key, v);
+    $('key-input').value = '';
+    updateKeyStatus('已儲存金鑰');
+    announce('已儲存金鑰');
+    updateAiKeyBox();
+  });
+  $('btn-key-clear').addEventListener('click', function () {
+    lsDel(LS.key);
+    $('key-input').value = '';
+    updateKeyStatus('已清除金鑰');
+    announce('已清除金鑰');
+    updateAiKeyBox();
+  });
+  $('btn-key-test').addEventListener('click', async function () {
+    if (!getKey()) { updateKeyStatus('還沒儲存金鑰。'); announce('還沒儲存金鑰。'); return; }
+    updateKeyStatus('測試中…');
+    try {
+      await geminiGenerate({ contents: [{ role: 'user', parts: [{ text: '請只回答：OK' }] }], generationConfig: { maxOutputTokens: 20 } });
+      updateKeyStatus('連線成功，可以使用。');
+    } catch (e) {
+      updateKeyStatus((e && e.message) || '連線失敗。');
+    }
+    announce($('key-status').textContent);
+  });
+  $('model-select').addEventListener('change', function () {
+    lsSet(LS.model, this.value);
+    announce('模型：' + this.options[this.selectedIndex].text);
+  });
+
+  /* ---------- 課程包 ---------- */
+  function updatePackCount() {
+    $('pack-count').textContent = '內建 ' + SENTENCES.length + ' 句，已匯入 ' + custom.length + ' 句。';
+    $('btn-pack-clear').hidden = custom.length === 0;
+  }
+  function downloadJson(obj, name) {
+    var text = JSON.stringify(obj, null, 2);
+    var blob = new Blob([text], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function packOf(list, name) {
+    return {
+      type: 'daidai-language-pack', version: 1, name: name,
+      sentences: list.map(function (s) {
+        return { category: catName(s.c), zh: s.zh, en: s.en || '', ja: s.ja || '', kana: s.kana || '', romaji: s.romaji || '' };
+      })
+    };
+  }
+  var SAMPLE_PACK = [
+    { c: 'price', zh: '請問要不要加做肩頸？', en: 'Would you like to add a shoulder and neck massage?', ja: '肩と首のマッサージを追加しますか。', kana: 'かたとくびのマッサージをついかしますか。', romaji: 'kata to kubi no massāji o tsuika shimasu ka' },
+    { c: 'life', zh: '請問捷運站怎麼走？', en: 'How do I get to the MRT station?', ja: '地下鉄の駅へはどう行きますか。', kana: 'ちかてつのえきへはどういきますか。', romaji: 'chikatetsu no eki e wa dō ikimasu ka' }
+  ];
+  $('btn-pack-sample').addEventListener('click', function () {
+    downloadJson(packOf(SAMPLE_PACK, '課程包格式範例'), '課程包格式範例.json');
+    $('pack-status').textContent = '已下載課程包格式範例。';
+    announce('已下載課程包格式範例');
+  });
+  $('btn-pack-export').addEventListener('click', function () {
+    downloadJson(packOf(custom.length ? custom : SENTENCES, custom.length ? '我的課程包' : '內建句子'), '我的課程包.json');
+    $('pack-status').textContent = custom.length ? '已匯出我的課程包。' : '還沒匯入句子，已匯出內建句子當範本。';
+    announce($('pack-status').textContent);
+  });
+  function catId(name) {
+    name = String(name || '').trim();
+    for (var i = 0; i < CATS.length; i++) if (CATS[i][0] === name || CATS[i][1] === name) return CATS[i][0];
+    return 'life';
+  }
+  function uid() { return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 8); }
+  $('btn-pack-import').addEventListener('click', function () { $('pack-file').value = ''; $('pack-file').click(); });
+  $('pack-file').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var msg;
+      try {
+        var d = JSON.parse(String(reader.result || '').replace(/^\uFEFF/, ''));
+        var arr = Array.isArray(d) ? d : (d && Array.isArray(d.sentences) ? d.sentences : null);
+        if (!arr) throw new Error('格式不對');
+        var added = 0, skipped = 0;
+        var existing = {};
+        allSentences().forEach(function (s) { existing[s.zh] = true; });
+        arr.forEach(function (s) {
+          if (!s || typeof s !== 'object') { skipped++; return; }
+          var zh = String(s.zh || '').trim(), en = String(s.en || '').trim(), ja = String(s.ja || '').trim();
+          if (!zh || (!en && !ja) || existing[zh]) { skipped++; return; }
+          existing[zh] = true;
+          custom.push({ id: uid(), c: catId(s.category || s.c), zh: zh, en: en, ja: ja, kana: String(s.kana || '').trim(), romaji: String(s.romaji || '').trim() });
+          added++;
+        });
+        if (!added && !skipped) throw new Error('沒有句子');
+        saveCustom();
+        quiz = null; loadQuiz();
+        renderTalk(); renderListen(); updatePackCount();
+        msg = added ? ('已匯入 ' + added + ' 句' + (skipped ? '，略過 ' + skipped + ' 句（重複或缺少內容）' : '') + '。') : ('沒有匯入新句子，' + skipped + ' 句重複或缺少內容。');
+      } catch (e) {
+        msg = '這個檔案不能用，請選課程包的 .json 檔。';
+      }
+      $('pack-status').textContent = msg;
+      announce(msg);
+    };
+    reader.onerror = function () { $('pack-status').textContent = '讀不到這個檔案，請再選一次。'; announce($('pack-status').textContent); };
+    reader.readAsText(f, 'utf-8');
+  });
+  $('btn-pack-clear').addEventListener('click', function () {
+    custom = []; saveCustom();
+    boardCurrent = null;
+    quiz = null; loadQuiz();
+    renderTalk(); renderListen(); updatePackCount();
+    $('pack-status').textContent = '已清除匯入的句子。';
+    announce('已清除匯入的句子');
+  });
+
+  function tutorialText() {
+    var items = Array.prototype.slice.call($('tutorial-text').querySelectorAll('li'));
+    return '新手教學。' + items.map(function (li, i) { return '第 ' + (i + 1) + ' 步，' + li.textContent; }).join('');
+  }
+  $('btn-tutorial-read').addEventListener('click', function () { speak(tutorialText(), 'zh'); announce('開始唸新手教學'); });
+  $('btn-tutorial-close').addEventListener('click', function () {
+    $('tutorial').open = false;
+    $('tutorial').querySelector('summary').focus();
+    announce('已收起教學');
+  });
+
+  /* ---------- 學習語言 ---------- */
+  function applyLang(changed) {
+    $('lang-en').setAttribute('aria-pressed', lang === 'en' ? 'true' : 'false');
+    $('lang-ja').setAttribute('aria-pressed', lang === 'ja' ? 'true' : 'false');
+    renderBase();
+    renderTalk();
+    updateBoardShow();
+    loadQuiz();
+    renderListen();
+    if (changed) {
+      partner = lang;
+      lsSet(LS.partner, partner);
+      setPartner(partner, false);
+      chat = []; renderChat();
+    }
+  }
+  function setLang(l) {
+    if (l === lang) return;
+    lang = l; lsSet(LS.lang, lang);
+    stopSpeak();
+    applyLang(true);
+    announce('學習語言：' + LANG_NAME[lang]);
+  }
+  $('lang-en').addEventListener('click', function () { setLang('en'); });
+  $('lang-ja').addEventListener('click', function () { setLang('ja'); });
+
+  /* ---------- 開始 ---------- */
+  function init() {
+    loadCustom();
+    applyTheme();
+    applyRateButton();
+    buildKana();
+    buildLetters();
+    buildBasic();
+    buildCats();
+    $('model-select').value = getModelPref();
+    applyLang(false);
+    renderLog();
+    updateAiKeyBox();
+    updateKeyStatus();
+    updatePackCount();
+    buildQuick();
+    var t = lsGet(LS.tab, 'tab-ai');
+    selectTab(t && $(t) && $(t).getAttribute('role') === 'tab' ? t : 'tab-ai', false);
+  }
+  init();
+
+  window.LangApp = {
+    sentences: function () { return allSentences(); },
+    kanaCount: function () { return KANA.length; },
+    chain: function () { return modelChain(); },
+    modelLog: function () { return modelLog.slice(); },
+    lastModel: function () { return lastModelUsed; },
+    lang: function () { return lang; },
+    quiz: function () { return JSON.parse(JSON.stringify(quiz)); }
+  };
+})();
+</script>
+</body>
+</html>
