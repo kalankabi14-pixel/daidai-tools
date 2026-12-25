@@ -389,7 +389,31 @@ legend { font-weight: 800; padding: 0 6px; }
   .bottom-hub-nav { margin: 24px 0 12px; padding-top: 12px; text-align: center; }
   html[data-theme="contrast"] .hub-link.hub-link-top, html[data-theme="contrast"] .hub-link.hub-link-bottom { background: #111111; color: #ffe600; border: 3px solid #ffe600; }
   html[data-theme="normal"] .hub-link.hub-link-top, html[data-theme="normal"] .hub-link.hub-link-bottom { background: #ffffff; color: #0284c7; border: 3px solid #0284c7; }
+
+  /* ===== 遊戲分類：預設全部收合 ===== */
+  .orig-main-tabs[hidden] { display: none !important; }
+  .subtabs.cat-replaced { display: none !important; }
+  .cat-bar { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 8px; }
+  .cat-bar .cat-btn { flex: 1 1 8.5rem; min-width: 0; min-height: 48px; margin: 0; font-size: 1.05rem; font-weight: 700; }
+  .cat-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; padding: 8px 0; border-top: 2px solid var(--line); border-bottom: 2px solid var(--line); }
+  .cat-row[hidden] { display: none !important; }
+  .cat-row .game-pick { flex: 1 1 6.5rem; min-width: 0; min-height: 48px; margin: 0; font-weight: 700; }
+  #cat-hint { margin: 10px 0; font-weight: 700; }
+  html[data-theme="normal"] .cat-btn, html[data-theme="normal"] .game-pick { background: #ffffff; color: #0369a1; border-color: #0284c7; }
+  html[data-theme="normal"] .cat-btn[aria-expanded="true"],
+  html[data-theme="normal"] .cat-btn.is-current,
+  html[data-theme="normal"] .game-pick[aria-pressed="true"] { background: #0284c7; color: #ffffff; border-color: #0284c7; }
+  html[data-theme="contrast"] .cat-btn, html[data-theme="contrast"] .game-pick { background: #000000; color: #ffffff; border-color: #ffffff; }
+  html[data-theme="contrast"] .cat-btn[aria-expanded="true"],
+  html[data-theme="contrast"] .cat-btn.is-current,
+  html[data-theme="contrast"] .game-pick[aria-pressed="true"] { background: #ffe600; color: #000000; border-color: #ffe600; font-weight: 700; }
+  html[data-theme="contrast"] .cat-btn:focus-visible, html[data-theme="contrast"] .game-pick:focus-visible { outline: 4px solid #ffe600; outline-offset: 2px; }
 </style>
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="呆呆百寶袋">
+<meta name="theme-color" content="#0284c7">
 </head>
 <body>
 <a href="#main" class="skip-link">跳到主要內容</a>
@@ -412,7 +436,31 @@ legend { font-weight: 800; padding: 0 6px; }
     </div>
   </header>
 
-  <div role="tablist" aria-label="主分頁">
+  <div class="cat-bar" role="group" aria-label="遊戲分類">
+    <button type="button" class="cat-btn" id="cat-boardcard" aria-expanded="false" aria-controls="catrow-boardcard">棋牌桌遊</button>
+    <button type="button" class="cat-btn" id="cat-puzzle" aria-expanded="false" aria-controls="catrow-puzzle">益智記憶</button>
+    <button type="button" class="cat-btn" id="cat-sport" aria-expanded="false" aria-controls="catrow-sport">運動類</button>
+    <button type="button" class="cat-btn" id="cat-settings" aria-controls="panel-settings" aria-pressed="false">設定與關卡</button>
+  </div>
+  <div class="cat-row" id="catrow-boardcard" role="group" aria-label="棋牌桌遊的遊戲" hidden>
+    <button type="button" class="game-pick" data-main="tab-board" data-group="board" data-sub="panel-xq" aria-pressed="false">象棋</button>
+    <button type="button" class="game-pick" data-main="tab-board" data-group="board" data-sub="panel-go" aria-pressed="false">圍棋</button>
+    <button type="button" class="game-pick" data-main="tab-card" data-group="card" data-sub="panel-bigtwo" aria-pressed="false">大老二</button>
+    <button type="button" class="game-pick" data-main="tab-card" data-group="card" data-sub="panel-stud" aria-pressed="false">梭哈</button>
+  </div>
+  <div class="cat-row" id="catrow-puzzle" role="group" aria-label="益智記憶的遊戲" hidden>
+    <button type="button" class="game-pick" data-main="tab-puzzle" data-group="puzzle" data-sub="panel-sok" aria-pressed="false">推箱子</button>
+    <button type="button" class="game-pick" data-main="tab-puzzle" data-group="puzzle" data-sub="panel-sdk" aria-pressed="false">數獨</button>
+    <button type="button" class="game-pick" data-main="tab-puzzle" data-group="puzzle" data-sub="panel-ab" aria-pressed="false">幾A幾B</button>
+    <button type="button" class="game-pick" data-main="tab-puzzle" data-group="puzzle" data-sub="panel-simon" aria-pressed="false">音階記憶</button>
+    <button type="button" class="game-pick" data-main="tab-word" aria-pressed="false">文字闖關</button>
+  </div>
+  <div class="cat-row" id="catrow-sport" role="group" aria-label="運動類的遊戲" hidden>
+    <button type="button" class="game-pick" data-main="tab-tt" aria-pressed="false">桌球</button>
+  </div>
+  <p id="cat-hint">請先點上方分類（棋牌桌遊、益智記憶、運動類）挑一款遊戲開始玩。</p>
+
+  <div role="tablist" aria-label="主分頁" class="orig-main-tabs" hidden>
     <button type="button" role="tab" id="tab-board" aria-controls="panel-board" aria-selected="true" tabindex="0">棋藝</button>
     <button type="button" role="tab" id="tab-card" aria-controls="panel-card" aria-selected="false" tabindex="-1">卡牌</button>
     <button type="button" role="tab" id="tab-puzzle" aria-controls="panel-puzzle" aria-selected="false" tabindex="-1">益智</button>
@@ -422,7 +470,7 @@ legend { font-weight: 800; padding: 0 6px; }
   </div>
 
   <section role="tabpanel" id="panel-board" aria-labelledby="tab-board" tabindex="0">
-    <div class="subtabs" role="group" aria-label="選擇棋類遊戲">
+    <div class="subtabs cat-replaced" role="group" aria-label="選擇棋類遊戲">
       <button type="button" data-sub-group="board" data-sub-target="panel-xq" aria-pressed="true">象棋</button>
       <button type="button" data-sub-group="board" data-sub-target="panel-go" aria-pressed="false">圍棋</button>
     </div>
@@ -577,7 +625,7 @@ legend { font-weight: 800; padding: 0 6px; }
   </section>
 
   <section role="tabpanel" id="panel-card" aria-labelledby="tab-card" tabindex="0" hidden>
-    <div class="subtabs" role="group" aria-label="選擇卡牌遊戲">
+    <div class="subtabs cat-replaced" role="group" aria-label="選擇卡牌遊戲">
       <button type="button" data-sub-group="card" data-sub-target="panel-bigtwo" aria-pressed="true">大老二</button>
       <button type="button" data-sub-group="card" data-sub-target="panel-stud" aria-pressed="false">梭哈</button>
     </div>
@@ -663,7 +711,7 @@ legend { font-weight: 800; padding: 0 6px; }
   </section>
 
   <section role="tabpanel" id="panel-puzzle" aria-labelledby="tab-puzzle" tabindex="0" hidden>
-    <div class="subtabs" role="group" aria-label="選擇益智遊戲">
+    <div class="subtabs cat-replaced" role="group" aria-label="選擇益智遊戲">
       <button type="button" data-sub-group="puzzle" data-sub-target="panel-sok" aria-pressed="true">推箱子</button>
       <button type="button" data-sub-group="puzzle" data-sub-target="panel-sdk" aria-pressed="false">數獨</button>
       <button type="button" data-sub-group="puzzle" data-sub-target="panel-ab" aria-pressed="false">幾A幾B</button>
@@ -1292,7 +1340,7 @@ legend { font-weight: 800; padding: 0 6px; }
     });
     store.set('tedai.mainTab', tab.id);
     if (focusIt) tab.focus();
-    if (!silent) autoSpeak('已切換到' + tab.textContent + '。');
+    if (!silent && !window.__catSilent) autoSpeak('已切換到' + tab.textContent + '。');
   }
   mainTabs.forEach(function (t, idx) {
     t.addEventListener('click', function () { selectMainTab(t, false, false); });
@@ -5603,5 +5651,99 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
 
 
 <nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
+<script>
+/* ===== 遊戲分類收合（預設全部收合） ===== */
+(function () {
+  var cats = ['cat-boardcard', 'cat-puzzle', 'cat-sport'].map(function (id) { return document.getElementById(id); });
+  var settingsBtn = document.getElementById('cat-settings');
+  var hint = document.getElementById('cat-hint');
+  var picks = Array.prototype.slice.call(document.querySelectorAll('.game-pick'));
+  var panels = ['panel-board', 'panel-card', 'panel-puzzle', 'panel-word', 'panel-tt', 'panel-settings'].map(function (id) { return document.getElementById(id); });
+  var current = null;
+
+  function say(t) { try { if (window.TEDAI && window.TEDAI.autoSpeak) window.TEDAI.autoSpeak(t); } catch (e) {} }
+  function closeRows() {
+    cats.forEach(function (c) {
+      c.setAttribute('aria-expanded', 'false');
+      var row = document.getElementById(c.getAttribute('aria-controls'));
+      if (row) row.hidden = true;
+    });
+  }
+  function hideAllPanels() { panels.forEach(function (p) { if (p) p.hidden = true; }); }
+  function markCurrent() {
+    picks.forEach(function (b) { b.setAttribute('aria-pressed', b === current ? 'true' : 'false'); });
+    var st = current === settingsBtn;
+    settingsBtn.setAttribute('aria-pressed', st ? 'true' : 'false');
+    settingsBtn.classList.toggle('is-current', st);
+    cats.forEach(function (c) {
+      var row = document.getElementById(c.getAttribute('aria-controls'));
+      c.classList.toggle('is-current', !!(current && row && row.contains(current)));
+    });
+  }
+  function showHint(on) { hint.hidden = !on; }
+
+  cats.forEach(function (c, idx) {
+    c.addEventListener('click', function () {
+      var open = c.getAttribute('aria-expanded') === 'true';
+      closeRows();
+      if (!open) {
+        c.setAttribute('aria-expanded', 'true');
+        var row = document.getElementById(c.getAttribute('aria-controls'));
+        if (row) row.hidden = false;
+      }
+      // 焦點留在分類按鈕上
+    });
+    c.addEventListener('keydown', function (e) {
+      var all = cats.concat([settingsBtn]);
+      var i = all.indexOf(c), n = null;
+      if (e.key === 'ArrowRight') n = (i + 1) % all.length;
+      else if (e.key === 'ArrowLeft') n = (i - 1 + all.length) % all.length;
+      if (n !== null) { e.preventDefault(); all[n].focus(); }
+    });
+  });
+
+  picks.forEach(function (b) {
+    b.addEventListener('click', function () {
+      var main = document.getElementById(b.getAttribute('data-main'));
+      window.__catSilent = true;
+      try { if (main) main.click(); } finally { window.__catSilent = false; }
+      var g = b.getAttribute('data-group'), sub = b.getAttribute('data-sub');
+      if (g && sub) {
+        var sb = document.querySelector('[data-sub-group="' + g + '"][data-sub-target="' + sub + '"]');
+        if (sb && sb.getAttribute('aria-pressed') !== 'true') sb.click();
+      }
+      current = b;
+      markCurrent();
+      showHint(false);
+      say('已打開' + b.textContent + '。');
+    });
+  });
+
+  settingsBtn.addEventListener('click', function () {
+    closeRows();
+    if (current === settingsBtn) {
+      hideAllPanels();
+      current = null;
+      markCurrent();
+      showHint(true);
+      say('已收起設定與關卡。');
+      return;
+    }
+    window.__catSilent = true;
+    try { document.getElementById('tab-settings').click(); } finally { window.__catSilent = false; }
+    current = settingsBtn;
+    markCurrent();
+    showHint(false);
+    say('已打開設定與關卡。');
+  });
+
+  // 一打開時：分類全部收合，遊戲畫面先不顯示
+  closeRows();
+  hideAllPanels();
+  current = null;
+  markCurrent();
+  showHint(true);
+})();
+</script>
 </body>
 </html>
