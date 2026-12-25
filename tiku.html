@@ -246,6 +246,13 @@ details li { margin: 6px 0; }
     margin: 12px 0; padding: 12px; border: 2px solid var(--border, #ffe600); border-radius: 10px;
   }
 
+
+  /* 回百寶袋：最上方第一個、最下方各一顆 */
+  .hub-link-row { flex: 1 1 100%; width: 100%; margin: 0 0 6px; }
+  .hub-link.hub-link-top, .hub-link.hub-link-bottom { min-height: 48px; padding: 10px 18px; font-size: 1.05rem; }
+  .bottom-hub-nav { margin: 24px 0 12px; padding-top: 12px; text-align: center; }
+  html[data-theme="contrast"] .hub-link.hub-link-top, html[data-theme="contrast"] .hub-link.hub-link-bottom { background: #111111; color: #ffe600; border: 3px solid #ffe600; }
+  html[data-theme="normal"] .hub-link.hub-link-top, html[data-theme="normal"] .hub-link.hub-link-bottom { background: #ffffff; color: #0284c7; border: 3px solid #0284c7; }
 </style>
 </head>
 <body>
@@ -254,9 +261,9 @@ details li { margin: 6px 0; }
 
 <div class="wrap">
 <header class="topbar">
+  <div class="hub-link-row"><a class="hub-link hub-link-top" href="./index.html">← 回百寶袋</a></div>
   <h1>呆呆題庫神機</h1>
   <div class="top-opts" role="group" aria-label="外觀與朗讀">
-    <a class="hub-link" href="./index.html">回百寶袋</a>
     <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
     <button type="button" id="btn-rate">語速：正常</button>
     <button type="button" id="btn-stop">停止朗讀</button>
@@ -4150,5 +4157,7 @@ var PdfText = (function () {
 
 })();
 </script>
+
+<nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
 </body>
 </html>

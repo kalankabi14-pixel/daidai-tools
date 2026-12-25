@@ -382,6 +382,13 @@ legend { font-weight: 800; padding: 0 6px; }
   .tt-hits button { flex: 1 1 90px; min-height: 64px; font-size: 1.25em; margin: 0; }
   #tt-hit-one { flex: 1 1 100%; min-height: 84px; font-size: 1.5em; }
   #tt-score { font-size: 1.15em; }
+
+  /* 回百寶袋：最上方第一個、最下方各一顆 */
+  .hub-link-row { flex: 1 1 100%; width: 100%; margin: 0 0 6px; }
+  .hub-link.hub-link-top, .hub-link.hub-link-bottom { min-height: 48px; padding: 10px 18px; font-size: 1.05rem; }
+  .bottom-hub-nav { margin: 24px 0 12px; padding-top: 12px; text-align: center; }
+  html[data-theme="contrast"] .hub-link.hub-link-top, html[data-theme="contrast"] .hub-link.hub-link-bottom { background: #111111; color: #ffe600; border: 3px solid #ffe600; }
+  html[data-theme="normal"] .hub-link.hub-link-top, html[data-theme="normal"] .hub-link.hub-link-bottom { background: #ffffff; color: #0284c7; border: 3px solid #0284c7; }
 </style>
 </head>
 <body>
@@ -390,10 +397,10 @@ legend { font-weight: 800; padding: 0 6px; }
 
 <main id="main" tabindex="-1">
   <header class="topbar">
-    <h1>特呆藍白機</h1>
+    <div class="hub-link-row"><a class="hub-link hub-link-top" href="./index.html">← 回百寶袋</a></div>
+  <h1>特呆藍白機</h1>
     <div class="top-controls" role="group" aria-label="外觀與語音控制">
-      <a class="hub-link" href="./index.html">回百寶袋</a>
-      <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
+        <button type="button" id="btn-theme" aria-pressed="true">外觀：高對比（點我切一般）</button>
       <label class="rate-wrap" for="speech-rate">語速
         <select id="speech-rate" aria-label="朗讀語速">
           <option value="0.7">慢 0.7x</option>
@@ -1124,23 +1131,98 @@ legend { font-weight: 800; padding: 0 6px; }
   }
 
   var actx = null;
-  function tone(freq, dur, delay, type, vol) {
-    if (!soundOn) return;
+  var masterNode = null;
+  var silentEl = null, silentDone = false;
+  function soundEnabled() {
+    try { var v = localStorage.getItem('tedai.sound'); if (v !== null) return v !== '0'; } catch (e) {}
+    return soundOn !== false;
+  }
+  function getCtx() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!actx) actx = new AC();
+    return actx;
+  }
+  /* 手機音效解鎖：在使用者第一次觸控／按下的當下同步執行，10 款遊戲共用 */
+  function unlockAudio() {
+    var c = null;
+    try { c = getCtx(); } catch (e) { c = null; }
+    if (c) {
+      try {
+        var b = c.createBuffer(1, 1, 22050);
+        var src = c.createBufferSource();
+        src.buffer = b;
+        src.connect(c.destination);
+        src.start(0);
+      } catch (e) {}
+      if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    }
+    if (!silentDone) {
+      silentDone = true;
+      try {
+        silentEl = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        silentEl.playsInline = true;
+        silentEl.setAttribute('playsinline', '');
+        var pr = silentEl.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+    }
+    try { if (typeof window.__TTUnlock === 'function') window.__TTUnlock(); } catch (e) {}
+    return c;
+  }
+  ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () { unlockAudio(); }, { passive: true, capture: true });
+  });
+  function master(c) {
+    if (masterNode && masterNode.context === c) return masterNode;
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      if (!actx) actx = new AC();
-      if (actx.state === 'suspended') actx.resume();
-      var t0 = actx.currentTime + (delay || 0);
-      dur = dur || 0.15;
-      var o = actx.createOscillator(), g = actx.createGain();
-      o.type = type || 'sine';
-      o.frequency.setValueAtTime(freq, t0);
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(vol || 0.18, t0 + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-      o.connect(g); g.connect(actx.destination);
-      o.start(t0); o.stop(t0 + dur + 0.03);
+      if (typeof c.createDynamicsCompressor === 'function') {
+        var comp = c.createDynamicsCompressor();
+        comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 12;
+        comp.attack.value = 0.002; comp.release.value = 0.12;
+        comp.connect(c.destination);
+        masterNode = comp;
+        return masterNode;
+      }
+    } catch (e) {}
+    masterNode = c.destination;
+    return masterNode;
+  }
+  /* 手機喇叭＋旁白同時播放時太小聲：小聲的音效放大約 3 倍，最大不超過 0.9 */
+  function boostVol(v) {
+    v = (typeof v === 'number' && v > 0) ? v : 0.18;
+    if (v < 0.5) v = Math.max(v * 3, 0.6);
+    return Math.min(v, 0.9);
+  }
+  function tone(freq, dur, delay, type, vol) {
+    if (!soundEnabled()) return;
+    try {
+      var c = getCtx();
+      if (!c) return;
+      var play = function () {
+        try {
+          var t0 = c.currentTime + (delay || 0);
+          var d = dur || 0.15;
+          var o = c.createOscillator(), g = c.createGain();
+          o.type = type || 'sine';
+          o.frequency.setValueAtTime(freq, t0);
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(boostVol(vol), t0 + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+          o.connect(g); g.connect(master(c));
+          o.start(t0); o.stop(t0 + d + 0.03);
+        } catch (e) {}
+      };
+      if (c.state === 'suspended' && typeof c.resume === 'function') {
+        var done = false;
+        var run = function () { if (done) return; done = true; play(); };
+        var p = null;
+        try { p = c.resume(); } catch (e) {}
+        if (p && typeof p.then === 'function') { p.then(run, run); setTimeout(run, 350); }
+        else run();
+        return;
+      }
+      play();
     } catch (e) {}
   }
   function sfxGood() { tone(660, 0.12, 0, 'sine', 0.2); tone(880, 0.18, 0.12, 'sine', 0.2); }
@@ -1278,7 +1360,7 @@ legend { font-weight: 800; padding: 0 6px; }
 
   window.TEDAI = {
     liveSay: liveSay, speakNow: speakNow, autoSpeak: autoSpeak, stopSpeech: stopSpeech,
-    tone: tone, sfxGood: sfxGood, sfxWin: sfxWin, sfxBad: sfxBad,
+    tone: tone, unlockAudio: unlockAudio, sfxGood: sfxGood, sfxWin: sfxWin, sfxBad: sfxBad,
     isAutoSpeech: function () { return autoSpeech; },
     getTheme: function () { return theme; },
     getRate: function () { return speechRate; }
@@ -3936,7 +4018,7 @@ if (store.get('qp_go_mode', 'free') === 'pz') {
     simonPlay();
   }
   function simonStart() {
-    audio();
+    try { if (window.TEDAI && window.TEDAI.unlockAudio) window.TEDAI.unlockAudio(); } catch (e) {}
     simonStopPlayback();
     SIMON.seq = []; SIMON.round = 0; SIMON.cleared = 0; SIMON.pos = 0;
     $('simon-start').textContent = '重來';
@@ -5053,7 +5135,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   if (!panel) return;
   var canvas = $('tt-canvas'), ctx = canvas.getContext('2d');
   var LANES = ['左邊', '中間', '右邊'];
-  var PAN = [-0.8, 0, 0.8];
+  var PAN = [-1, 0, 1];
   var SPEEDS = {
     slow:   { flight: 1700, win: 1100, perfect: 260, aiMiss: 0.30 },
     normal: { flight: 1200, win: 750,  perfect: 180, aiMiss: 0.20 },
@@ -5080,13 +5162,73 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     if (actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
     return actx;
   }
+  /* 手機音效解鎖：必須在使用者按下的當下同步執行 */
+  var silentEl = null, silentDone = false;
+  function unlockAudio() {
+    var c = null;
+    try { c = ac(); } catch (e) { c = null; }
+    if (c) {
+      try {
+        var b = c.createBuffer(1, 1, 22050);
+        var src = c.createBufferSource();
+        src.buffer = b;
+        src.connect(c.destination);
+        src.start(0);
+      } catch (e) {}
+      if (c.state === 'suspended') { try { c.resume(); } catch (e) {} }
+    }
+    if (!silentDone) {
+      silentDone = true;
+      try {
+        silentEl = new Audio('data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA');
+        silentEl.playsInline = true;
+        silentEl.setAttribute('playsinline', '');
+        silentEl.setAttribute('aria-hidden', 'true');
+        var pr = silentEl.play();
+        if (pr && pr.catch) pr.catch(function () {});
+      } catch (e) {}
+    }
+    return c;
+  }
+  window.__TTUnlock = unlockAudio;
+  /* 等音效系統真的打開後才排聲音，避免第一聲在暫停狀態被吃掉 */
+  function whenReady(fn) {
+    var c = null;
+    try { c = ac(); } catch (e) { c = null; }
+    if (!c) { fn(); return; }
+    var done = false;
+    var run = function () { if (done) return; done = true; fn(); };
+    if (c.state === 'suspended' && typeof c.resume === 'function') {
+      try {
+        var p = c.resume();
+        if (p && typeof p.then === 'function') { p.then(run, run); setTimeout(run, 350); return; }
+      } catch (e) {}
+    }
+    run();
+  }
+  var masterNode = null;
+  function master(c) {
+    if (masterNode && masterNode.context === c) return masterNode;
+    try {
+      if (typeof c.createDynamicsCompressor === 'function') {
+        var comp = c.createDynamicsCompressor();
+        comp.threshold.value = -6; comp.knee.value = 6; comp.ratio.value = 12;
+        comp.attack.value = 0.002; comp.release.value = 0.12;
+        comp.connect(c.destination);
+        masterNode = comp;
+        return masterNode;
+      }
+    } catch (e) {}
+    masterNode = c.destination;
+    return masterNode;
+  }
   function out(c, pan) {
     var g = c.createGain();
     if (typeof c.createStereoPanner === 'function') {
       var p = c.createStereoPanner();
       p.pan.value = Math.max(-1, Math.min(1, pan || 0));
-      g.connect(p); p.connect(c.destination);
-    } else { g.connect(c.destination); }
+      g.connect(p); p.connect(master(c));
+    } else { g.connect(master(c)); }
     return g;
   }
   function beep(freq, dur, pan, type, vol, delay, freq2) {
@@ -5118,16 +5260,16 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     } catch (e) {}
   }
   var SFX = {
-    oppHit: function (p) { beep(190, 0.16, p, 'triangle', 0.35, 0, 120); },
-    bounceOpp: function (p) { beep(380, 0.09, p, 'sine', 0.12, 0, 300); },
-    bounceMe: function (p) { beep(760, 0.12, p, 'sine', 0.38, 0, 620); },
-    ready: function (p) { beep(1320, 0.14, p, 'sine', 0.25); beep(1760, 0.12, p, 'sine', 0.15, 0.05); },
-    ret: function (p) { noise(0.07, p, 0.45, 0, 1200); beep(520, 0.06, p, 'square', 0.12); },
-    smash: function (p) { noise(0.12, p, 0.6, 0, 500); beep(160, 0.18, p, 'sawtooth', 0.3, 0, 70); },
-    won: function () { [659, 784, 988, 1319].forEach(function (f, i) { beep(f, 0.18, 0, 'sine', 0.25, i * 0.11); }); },
-    lost: function () { beep(220, 0.35, 0, 'sawtooth', 0.16, 0, 140); },
-    matchWon: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, 0.25, 0, 'triangle', 0.28, i * 0.14); }); },
-    matchLost: function () { beep(300, 0.3, 0, 'triangle', 0.2); beep(200, 0.5, 0, 'triangle', 0.2, 0.3); }
+    oppHit: function (p) { beep(240, 0.22, p, 'triangle', 0.80, 0, 150); },
+    bounceOpp: function (p) { beep(440, 0.14, p, 'sine', 0.55, 0, 340); },
+    bounceMe: function (p) { beep(780, 0.20, p, 'triangle', 0.90, 0, 620); },
+    ready: function (p) { beep(1200, 0.20, p, 'triangle', 0.85); beep(1680, 0.18, p, 'sine', 0.75, 0.08); },
+    ret: function (p) { noise(0.10, p, 0.85, 0, 1000); beep(560, 0.10, p, 'square', 0.55); },
+    smash: function (p) { noise(0.16, p, 0.95, 0, 450); beep(200, 0.22, p, 'sawtooth', 0.70, 0, 90); },
+    won: function () { [659, 784, 988, 1319].forEach(function (f, i) { beep(f, 0.18, 0, 'sine', 0.70, i * 0.11); }); },
+    lost: function () { beep(220, 0.35, 0, 'sawtooth', 0.65, 0, 140); },
+    matchWon: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, 0.25, 0, 'triangle', 0.75, i * 0.14); }); },
+    matchLost: function () { beep(300, 0.3, 0, 'triangle', 0.65); beep(200, 0.5, 0, 'triangle', 0.65, 0.3); }
   };
 
   /* ---------- 畫面 ---------- */
@@ -5345,7 +5487,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     $('tt-pause').textContent = '暫停'; $('tt-pause').setAttribute('aria-pressed', 'false');
     $('tt-start').textContent = '重新開局';
     S.state = 'gap'; S.gapAt = now() - 600; S.ball = null;
-    say('比賽開始！先拿到 11 分，而且要贏 2 分以上。', true);
+    say('比賽開始！', true);
     updateScore();
   }
   function togglePause() {
@@ -5364,11 +5506,25 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     }
   }
   function listen() {
-    try { ac(); } catch (e) {}
-    SFX.bounceMe(PAN[0]); SFX.ready(PAN[0]);
-    setTimeout(function () { SFX.bounceMe(PAN[1]); SFX.ready(PAN[1]); }, 900);
-    setTimeout(function () { SFX.bounceMe(PAN[2]); SFX.ready(PAN[2]); }, 1800);
-    say('依序播放左邊、中間、右邊的聲音。左邊在左耳，中間在兩耳中間，右邊在右耳。', true);
+    unlockAudio();
+    // 只更新畫面文字，不朗讀，避免旁白蓋住左中右音效
+    var msg = '正在依序播放：左耳、中間、右耳音效。';
+    S.lastMsg = msg;
+    var el = $('tt-status');
+    if (el) {
+      var live = el.getAttribute('aria-live');
+      el.setAttribute('aria-live', 'off');
+      el.textContent = msg;
+      setTimeout(function () { if (live) el.setAttribute('aria-live', live); else el.removeAttribute('aria-live'); }, 3000);
+    }
+    whenReady(function () {
+      [150, 1150, 2150].forEach(function (t, i) {
+        setTimeout(function () {
+          SFX.bounceMe(PAN[i]);
+          setTimeout(function () { SFX.ready(PAN[i]); }, 220);
+        }, t);
+      });
+    });
   }
   function applyMode() {
     $('tt-hits-three').hidden = S.mode !== 'three';
@@ -5381,7 +5537,13 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   $('tt-hit-mid').addEventListener('click', function () { swing(1); });
   $('tt-hit-right').addEventListener('click', function () { swing(2); });
   $('tt-hit-one').addEventListener('click', function () { swing(null); });
-  $('tt-start').addEventListener('click', function () { try { ac(); } catch (e) {} startMatch(); });
+  ['tt-start', 'tt-listen', 'tt-hit-left', 'tt-hit-mid', 'tt-hit-right', 'tt-hit-one', 'tab-tt'].forEach(function (id) {
+    var b = $(id); if (!b) return;
+    ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
+      b.addEventListener(ev, function () { unlockAudio(); }, { passive: true });
+    });
+  });
+  $('tt-start').addEventListener('click', function () { unlockAudio(); startMatch(); });
   $('tt-pause').addEventListener('click', togglePause);
   $('tt-listen').addEventListener('click', listen);
   Array.prototype.forEach.call(document.querySelectorAll('.tt-speed'), function (b) {
@@ -5439,5 +5601,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
 })();
 </script>
 
+
+<nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
 </body>
 </html>
