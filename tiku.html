@@ -8,7 +8,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612252135";
+  var V = "202612252150";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -39,7 +39,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆題庫神機 v1.4</title>
+<title>呆呆題庫神機 v1.5</title>
 <style>
 /* ===== 一般版：柔和護眼淺色 ===== */
 :root {
@@ -298,6 +298,12 @@ details li { margin: 6px 0; }
   .bad-q-panel label { display: block; }
   .paste-jump { margin: 8px 0; }
   #excluded-list li, #paste-bad-list li { margin: 8px 0; }
+  /* v1.5 */
+  .star-q-btn { margin-top: 12px; }
+  .star-q-btn[aria-pressed="true"] { font-weight: 700; }
+  html[data-theme="contrast"] .star-q-btn[aria-pressed="true"] { background: #ffe600; color: #000000; border-color: #ffe600; }
+  html[data-theme="normal"] .star-q-btn[aria-pressed="true"] { background: #e0f2fe; color: #0c4a6e; border-color: #0284c7; }
+  .explain p.explain-ai { margin-top: 10px; }
   #excluded-list .ex-reason { display: block; }
 </style>
 <link rel="manifest" href="./manifest.json">
@@ -381,6 +387,14 @@ details li { margin: 6px 0; }
     <input type="number" id="count-custom" min="5" max="100" step="1" inputmode="numeric">
   </fieldset>
 
+  <fieldset>
+    <legend>出題方向</legend>
+    <div class="choices" id="focus-choices" role="group" aria-label="出題方向">
+      <button type="button" data-focus="normal" aria-pressed="true">一般考題</button>
+      <button type="button" data-focus="trap" aria-pressed="false">易混淆／陷阱題</button>
+    </div>
+  </fieldset>
+
   <div class="row">
     <button type="button" id="btn-generate" class="primary">開始出題</button>
     <button type="button" id="btn-more" hidden>再出一輪（不重複）</button>
@@ -449,6 +463,7 @@ details li { margin: 6px 0; }
       <button type="button" id="filter-all" aria-pressed="true">全部題目</button>
       <button type="button" id="filter-todo" aria-pressed="false">只看未作答</button>
       <button type="button" id="filter-mix" aria-pressed="false">混合（新題＋錯題）</button>
+      <button type="button" id="filter-star" aria-pressed="false">只看收藏題（0）</button>
     </div>
     <div id="mix-tools" hidden>
       <button type="button" id="btn-reshuffle">重新洗牌</button>
@@ -1969,7 +1984,7 @@ var PdfText = (function () {
   </script>
 <script>
 /* ============================================================
-   呆呆題庫神機 v1.4 — 主程式
+   呆呆題庫神機 v1.5 — 主程式
    ============================================================ */
 (function () {
   'use strict';
@@ -2208,6 +2223,7 @@ var PdfText = (function () {
       };
     }
     if (q.isWeakPointVariant === true || q.isWeakPointVariant === 'true') out.isWeakPointVariant = true;
+    if (q.starred === true || q.starred === 'true') out.starred = true;
     return out;
   }
   // v1.4：排除清單（cleanExcluded 在後面定義，這裡用同樣規則的簡版）
@@ -2235,7 +2251,7 @@ var PdfText = (function () {
       createdAt: b.createdAt || now, updatedAt: b.updatedAt || now,
       lastCount: typeof b.lastCount === 'number' ? b.lastCount : 50,
       pos: typeof b.pos === 'string' ? b.pos : null,
-      filter: (b.filter === 'todo' || b.filter === 'mix') ? b.filter : 'all',
+      filter: (b.filter === 'todo' || b.filter === 'mix' || b.filter === 'star') ? b.filter : 'all',
       questions: qs,
       excluded: cleanExcludedSafe(b.excluded)
     };
@@ -2430,6 +2446,16 @@ var PdfText = (function () {
       announce('題型：' + b.textContent);
     });
   });
+  // v1.5：出題方向
+  var focusMode = 'normal';
+  var focusBtns = Array.prototype.slice.call(document.querySelectorAll('#focus-choices button'));
+  focusBtns.forEach(function (b) {
+    b.addEventListener('click', function () {
+      focusMode = b.getAttribute('data-focus') === 'trap' ? 'trap' : 'normal';
+      focusBtns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      announce('出題方向：' + b.textContent);
+    });
+  });
   var countBtns = Array.prototype.slice.call(document.querySelectorAll('#count-choices button'));
   function setCountButtons() {
     countBtns.forEach(function (x) { x.setAttribute('aria-pressed', (!$('count-custom').value && parseInt(x.getAttribute('data-count'), 10) === selCount) ? 'true' : 'false'); });
@@ -2581,7 +2607,7 @@ var PdfText = (function () {
     if (n <= 8) return 3;
     return Math.max(3, Math.round(n * 0.35));
   }
-  function buildPrompt(lecture, type, n, avoid, weak, excluded) {
+  function buildPrompt(lecture, type, n, avoid, weak, excluded, focusMode) {
     var p = [];
     p.push('你是出題老師。請根據下面的講義內容，用繁體中文出 ' + n + ' 題測驗題。');
     p.push(TYPE_RULE[type] || TYPE_RULE.single);
@@ -2597,12 +2623,26 @@ var PdfText = (function () {
     p.push('   （3）記憶小口訣：一句好記的小口訣或白話重點。');
     p.push('   不要只寫「講義說……」或只重述答案。');
     p.push('   解析開頭必須標註「【講義依據】」並直接指出對應講義的章節、標題或關鍵原句（嚴禁捏造）。');
-    p.push('   若有任何講義以外的額外延伸說明，必須另起一段標註「【AI 補充】」，讓使用者一眼分清楚哪段是講義原文依據、哪段是 AI 補充；沒有補充則不要寫這段。');
+    p.push('   解析只能寫「【講義依據】」的內容，嚴禁加入「【AI 補充】」段落，也嚴禁加入任何講義以外、沒有查證過的補充或延伸說明。');
+    p.push('   若某個細節或某個選項在講義中沒有提到，必須直接寫「講義未提及」，不可以自己補充或推測。');
+    p.push('選擇題（單選題、多選題）的解析，另外必須做到：');
+    p.push('（1）「【講義依據】」這一段要先說明正確答案為什麼是對的，並指出講義的章節、標題或關鍵原句。');
+    p.push('（2）接著逐一說明每一個錯誤選項：每個錯誤選項各寫一行，寫出選項代號，說明它錯在哪裡，以及正確的觀念是什麼。多選題裡沒有被選為答案的選項，都算錯誤選項。');
+    p.push('（3）說明正確答案和每一個錯誤選項時，都只能根據講義內容，嚴禁寫出講義沒有寫的事實、數字或觀念，嚴禁捏造講義的章節或原句。');
+    p.push('（4）若某個錯誤選項或某個細節在講義中沒有提到，就在那個選項後面直接寫「講義未提及」，不可以自己補充理由。整段解析禁止出現「【AI 補充】」。');
     p.push('3. 題目之間不要重複，也不要只換句話說同一件事。');
     p.push('選擇題（單選題、多選題）的錯誤選項規則：');
     p.push('（1）每個錯誤選項都必須是同一份講義或同一專業領域中真實存在、容易混淆的概念、名詞、相鄰部位或相近數值，嚴禁憑空亂編不存在的名詞或搞笑選項。');
     p.push('（2）四個選項的字數長度、語氣、結構與專業程度必須相近，不可讓正確答案特別長或特別詳細，也不可讓錯誤選項誤差過大、一看就猜得出答案。');
     p.push('（3）嚴禁使用「以上皆是」「以上皆非」「無關常識」來湊選項；唯一正確答案必須完全符合講義內容、無爭議。');
+    if (focusMode === 'trap') {
+      p.push('出題方向：易混淆／陷阱題。');
+      p.push('請專門針對講義裡容易搞混的地方出題，例如容易記錯或背混的名詞、相近的觀念、相鄰的部位、相近的數字、容易看錯的條件。');
+      p.push('錯誤選項要優先用講義裡真正容易和正確答案混淆的內容，讓學生必須分清楚才答得對。');
+      p.push('易混淆／陷阱題一樣只能根據講義內容出題，嚴禁超出講義範圍或自己亂編講義沒寫的內容。');
+    } else {
+      p.push('出題方向：一般考題。');
+    }
     if (avoid && avoid.length) {
       p.push('4. 下面這些題目已經出過，請避開相同的題目和相同的考點：');
       avoid.slice(-300).forEach(function (s, i) { p.push('（' + (i + 1) + '）' + s); });
@@ -2722,7 +2762,7 @@ var PdfText = (function () {
             if (weakArg.want <= 0 && weakGot < weakTotal) weakArg.want = Math.min(askN, weakTotal - weakGot);
           }
           var body = {
-            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, selType, askN, avoid, weakArg, excludedList) }] }],
+            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, selType, askN, avoid, weakArg, excludedList, focusMode) }] }],
             generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 16384 }
           };
           var res = await geminiGenerate(body, function () {
@@ -2899,6 +2939,26 @@ var PdfText = (function () {
     saveData();
   }
 
+  // v1.5：把一段解析拆成多行，並把「【AI 補充】」獨立成一段
+  function explainLines(line) {
+    var out = [];
+    String(line || '').split(/\r?\n/).forEach(function (ln) {
+      ln = ln.trim();
+      if (!ln) return;
+      var ai = ln.indexOf('【AI 補充】');
+      if (ai > 0) {
+        var before = ln.slice(0, ai).trim();
+        if (before) out.push({ text: before, ai: false });
+        out.push({ text: ln.slice(ai).trim(), ai: true });
+      } else out.push({ text: ln, ai: ai === 0 });
+    });
+    return out;
+  }
+  function appendExplainLine(box, line) {
+    explainLines(line).forEach(function (x) {
+      box.appendChild(el('p', x.ai ? { class: 'explain-ai' } : null, x.text));
+    });
+  }
   var EXPLAIN_LABELS = ['為什麼對', '容易搞混', '記憶小口訣'];
   function splitExplanation(text) {
     var t = String(text || '');
@@ -3010,14 +3070,14 @@ var PdfText = (function () {
         box.appendChild(el('p', { class: 'explain-title' }, '解析'));
         parts.forEach(function (pt) {
         var line = pt.label ? (pt.label + '：' + pt.text) : pt.text;
-        var ai = line.indexOf('【AI 補充】');
-        if (ai > 0) {
-          box.appendChild(el('p', null, line.slice(0, ai).trim()));
-          box.appendChild(el('p', null, line.slice(ai).trim()));
-        } else box.appendChild(el('p', null, line));
+        appendExplainLine(box, line);
       });
       } else {
-        box.appendChild(el('p', null, '解析：' + q.explanation));
+        var fl = explainLines(q.explanation);
+        if (fl.length > 1) {
+          box.appendChild(el('p', { class: 'explain-title' }, '解析'));
+          fl.forEach(function (x) { box.appendChild(el('p', x.ai ? { class: 'explain-ai' } : null, x.text)); });
+        } else box.appendChild(el('p', null, '解析：' + q.explanation));
       }
       fb.appendChild(box);
       // 重唸解析
@@ -3270,6 +3330,7 @@ var PdfText = (function () {
       addNav();
     }
     appendQNoteBox(card, q);
+    if (ctx.mode === 'quiz') appendStarButton(card, ctx);
     if (ctx.mode === 'quiz') appendBadQuestionBox(card, ctx);
     box.appendChild(card);
     return card;
@@ -3392,6 +3453,7 @@ var PdfText = (function () {
     }
     var list = b.questions.map(function (q, i) { return { q: q, i: i }; });
     if (b.filter === 'todo') list = list.filter(function (x) { return !x.q.rec.answered; });
+    if (b.filter === 'star') list = list.filter(function (x) { return x.q.starred === true; });
     return list;
   }
   function curPosId(b) { return b.filter === 'mix' ? (b.mixPos || null) : b.pos; }
@@ -3410,7 +3472,9 @@ var PdfText = (function () {
     var pos = list.findIndex(function (x) { return x.q.id === curPosId(b); });
     var at = list.length ? ('第 ' + ((pos < 0 ? 0 : pos) + 1) + ' / ' + list.length + ' 題 · ') : '';
     $('quiz-progress').textContent = at + '已完成 ' + st.done + ' 題 · 答對 ' + st.right + ' 題 · 共 ' + st.total + ' 題';
-    $('filter-all').setAttribute('aria-pressed', (b.filter === 'todo' || b.filter === 'mix') ? 'false' : 'true');
+    $('filter-all').setAttribute('aria-pressed', (b.filter === 'todo' || b.filter === 'mix' || b.filter === 'star') ? 'false' : 'true');
+    $('filter-star').setAttribute('aria-pressed', b.filter === 'star' ? 'true' : 'false');
+    $('filter-star').textContent = '只看收藏題（' + b.questions.filter(function (q) { return q.starred === true; }).length + '）';
     $('filter-todo').setAttribute('aria-pressed', b.filter === 'todo' ? 'true' : 'false');
     $('filter-mix').setAttribute('aria-pressed', b.filter === 'mix' ? 'true' : 'false');
   }
@@ -3427,7 +3491,7 @@ var PdfText = (function () {
       $('quiz-card').innerHTML = '';
       $('quiz-done-msg').hidden = false;
       var st = bankStats(b);
-      $('quiz-done-msg').textContent = b.filter === 'todo' ? (st.done >= st.total ? '全部題目都做完了！' : '沒有未作答的題目。') : '這個題庫還沒有題目。';
+      $('quiz-done-msg').textContent = b.filter === 'star' ? '目前還沒有收藏的重要題，刷題時按「收藏重要題」就能收進來。' : (b.filter === 'todo' ? (st.done >= st.total ? '全部題目都做完了！' : '沒有未作答的題目。') : '這個題庫還沒有題目。');
       return;
     }
     var pos = list.findIndex(function (x) { return x.q.id === curPosId(b); });
@@ -3483,11 +3547,12 @@ var PdfText = (function () {
     b.filter = f;
     saveData();
     renderQuiz();
-    announce(f === 'todo' ? '只看未作答' : (f === 'mix' ? '混合（新題＋錯題）' : '全部題目'));
+    announce(f === 'todo' ? '只看未作答' : (f === 'mix' ? '混合（新題＋錯題）' : (f === 'star' ? ('只看收藏題，共 ' + b.questions.filter(function (q) { return q.starred === true; }).length + ' 題') : '全部題目')));
   }
   $('filter-all').addEventListener('click', function () { setFilter('all'); });
   $('filter-todo').addEventListener('click', function () { setFilter('todo'); });
   $('filter-mix').addEventListener('click', function () { setFilter('mix'); });
+  $('filter-star').addEventListener('click', function () { setFilter('star'); });
   $('btn-reshuffle').addEventListener('click', function () {
     var b = currentBank();
     if (!b || b.filter !== 'mix') return;
@@ -3787,13 +3852,15 @@ var PdfText = (function () {
       box.appendChild(el('p', { class: 'explain-title' }, '解析'));
       parts.forEach(function (pt) {
         var line = pt.label ? (pt.label + '：' + pt.text) : pt.text;
-        var ai = line.indexOf('【AI 補充】');
-        if (ai > 0) {
-          box.appendChild(el('p', null, line.slice(0, ai).trim()));
-          box.appendChild(el('p', null, line.slice(ai).trim()));
-        } else box.appendChild(el('p', null, line));
+        appendExplainLine(box, line);
       });
-    } else box.appendChild(el('p', null, '解析：' + q.explanation));
+    } else {
+      var fl = explainLines(q.explanation);
+      if (fl.length > 1) {
+        box.appendChild(el('p', { class: 'explain-title' }, '解析'));
+        fl.forEach(function (x) { box.appendChild(el('p', x.ai ? { class: 'explain-ai' } : null, x.text)); });
+      } else box.appendChild(el('p', null, '解析：' + q.explanation));
+    }
     parent.appendChild(box);
     var text = '解析：' + q.explanation;
     var rr = el('button', { type: 'button', class: 'reread-explain' }, '重唸解析');
@@ -4104,6 +4171,7 @@ var PdfText = (function () {
           questions: b.questions.map(function (q) {
             var o = { id: q.id, type: q.type, stem: q.stem, options: q.options, answer: q.answer, answerText: q.answerText, keywords: q.keywords, explanation: q.explanation, rec: q.rec };
             if (q.isWeakPointVariant) o.isWeakPointVariant = true;
+            if (q.starred === true) o.starred = true;
             return o;
           })
         };
@@ -4465,6 +4533,30 @@ var PdfText = (function () {
     else {
       var h = $('panel-quiz').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
     }
+  }
+
+  /* ---------- v1.5 重要題星號收藏 ---------- */
+  function appendStarButton(card, ctx) {
+    var q = ctx.q, bank = ctx.bank;
+    var btn = el('button', { type: 'button', class: 'star-q-btn' });
+    function paint() {
+      var on = q.starred === true;
+      btn.textContent = on ? '已收藏（重要題）' : '收藏重要題';
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    paint();
+    btn.addEventListener('click', function () {
+      q.starred = !(q.starred === true);
+      bank.updatedAt = new Date().toISOString();
+      saveData();
+      paint();
+      var msg = q.starred ? '已加入重要題收藏' : '已取消收藏';
+      announce(msg);
+      var fs = $('filter-star');
+      if (fs && bank) fs.textContent = '只看收藏題（' + bank.questions.filter(function (x) { return x.starred === true; }).length + '）';
+      btn.focus();
+    });
+    card.appendChild(btn);
   }
 
   /* ---------- 免金鑰貼上現成題庫 ---------- */
