@@ -8,7 +8,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612252105";
+  var V = "202612252135";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -39,7 +39,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆題庫神機 v1.3</title>
+<title>呆呆題庫神機 v1.4</title>
 <style>
 /* ===== 一般版：柔和護眼淺色 ===== */
 :root {
@@ -289,6 +289,16 @@ details li { margin: 6px 0; }
   .bottom-hub-nav { margin: 24px 0 12px; padding-top: 12px; text-align: center; }
   html[data-theme="contrast"] .hub-link.hub-link-top, html[data-theme="contrast"] .hub-link.hub-link-bottom { background: #111111; color: #ffe600; border: 3px solid #ffe600; }
   html[data-theme="normal"] .hub-link.hub-link-top, html[data-theme="normal"] .hub-link.hub-link-bottom { background: #ffffff; color: #0284c7; border: 3px solid #0284c7; }
+
+  /* v1.4 */
+  .continue-row { margin: 4px 0 12px; }
+  #btn-continue { width: 100%; font-size: 1.1em; text-align: left; }
+  .bad-q-btn { margin-top: 12px; }
+  .bad-q-panel { margin: 10px 0; padding: 4px 0 4px 12px; border-left: 6px solid var(--line); }
+  .bad-q-panel label { display: block; }
+  .paste-jump { margin: 8px 0; }
+  #excluded-list li, #paste-bad-list li { margin: 8px 0; }
+  #excluded-list .ex-reason { display: block; }
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -317,6 +327,10 @@ details li { margin: 6px 0; }
   <button type="button" role="tab" id="tab-quiz" aria-controls="panel-quiz" aria-selected="false" tabindex="-1">刷題</button>
   <button type="button" role="tab" id="tab-wrong" aria-controls="panel-wrong" aria-selected="false" tabindex="-1">錯題本</button>
   <button type="button" role="tab" id="tab-set" aria-controls="panel-set" aria-selected="false" tabindex="-1">題庫與設定</button>
+</div>
+
+<div id="continue-row" class="continue-row" hidden>
+  <button type="button" id="btn-continue" class="primary">繼續上次練習</button>
 </div>
 
 <!-- ========== 出題 ========== -->
@@ -379,6 +393,7 @@ details li { margin: 6px 0; }
   </div>
   <p id="gen-status" class="status" role="status" aria-live="polite"></p>
   <p id="current-bank-note" class="note"></p>
+  <p class="paste-jump"><a href="#paste-bank-heading" id="link-paste-bank">免金鑰貼上現成題庫</a></p>
 </section>
 
 <!-- ========== 刷題 ========== -->
@@ -489,6 +504,34 @@ details li { margin: 6px 0; }
     <button type="button" id="btn-confirm-yes" class="primary">確定</button>
     <button type="button" id="btn-confirm-no">取消</button>
   </div>
+
+  <h3 id="paste-bank-heading" tabindex="-1">免金鑰貼上現成題庫</h3>
+  <p class="note">不用金鑰。把現成的題目貼進來，就能轉成題庫來刷。</p>
+  <label for="paste-bank-name">題庫名稱</label>
+  <input type="text" id="paste-bank-name" autocomplete="off" placeholder="例如：乙級按摩現成題庫">
+  <label for="paste-bank-text">貼上現成題目</label>
+  <textarea id="paste-bank-text" rows="10"></textarea>
+  <details id="paste-format-help">
+    <summary>題目要怎麼寫</summary>
+    <p class="note">每題開頭寫題號，例如 1. 或 第1題。選擇題的選項寫 A. B. C. D.。最後寫「答案：B」。有解析可以寫「解析：」。是非題答案寫 O 或 X。</p>
+  </details>
+  <div class="row">
+    <button type="button" id="btn-paste-sample">填入範例格式</button>
+    <button type="button" id="btn-paste-go" class="primary">轉成題庫開始刷</button>
+  </div>
+  <p id="paste-status" class="status" role="status" aria-live="polite"></p>
+  <ul class="list" id="paste-bad-list" aria-label="沒讀懂的題目" hidden></ul>
+
+  <h3 id="excluded-heading" tabindex="-1">已排除的題目（以後不出）</h3>
+  <p id="excluded-count" class="status">目前沒有排除的題目。</p>
+  <ul class="list" id="excluded-list" aria-label="已排除的題目"></ul>
+  <button type="button" id="btn-excluded-clear" hidden>全部清掉</button>
+  <div id="excluded-confirm" class="box" role="group" aria-labelledby="excluded-confirm-text" hidden>
+    <p id="excluded-confirm-text">要把排除清單全部清掉嗎？清掉以後，出題時就不會再避開這些題目。</p>
+    <button type="button" id="btn-excluded-clear-yes" class="primary">確定全部清掉</button>
+    <button type="button" id="btn-excluded-clear-no">取消</button>
+  </div>
+  <p id="excluded-status" class="status" role="status" aria-live="polite"></p>
 
   <h3>備份題庫</h3>
   <button type="button" id="btn-export-all">匯出全部題庫</button>
@@ -1926,7 +1969,7 @@ var PdfText = (function () {
   </script>
 <script>
 /* ============================================================
-   呆呆題庫神機 v1.2 — 主程式
+   呆呆題庫神機 v1.4 — 主程式
    ============================================================ */
 (function () {
   'use strict';
@@ -2076,7 +2119,7 @@ var PdfText = (function () {
     lsSet(LS.tab, t.id);
     if (t.id === 'tab-quiz') renderQuiz();
     if (t.id === 'tab-wrong') renderWrong();
-    if (t.id === 'tab-set') renderBanks();
+    if (t.id === 'tab-set') { renderBanks(); renderExcluded(); }
     if (t.id === 'tab-make') updateMakePanel();
     if (focus) t.focus();
   }
@@ -2167,6 +2210,20 @@ var PdfText = (function () {
     if (q.isWeakPointVariant === true || q.isWeakPointVariant === 'true') out.isWeakPointVariant = true;
     return out;
   }
+  // v1.4：排除清單（cleanExcluded 在後面定義，這裡用同樣規則的簡版）
+  function cleanExcludedSafe(arr) {
+    var out = [], seen = {};
+    (Array.isArray(arr) ? arr : []).forEach(function (e) {
+      if (!e) return;
+      var text = (typeof e === 'string' ? e : String(e.text || e.stem || '')).trim();
+      if (!text) return;
+      var k = normStem(text);
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      out.push({ text: text.slice(0, 500), reason: typeof e === 'object' ? String(e.reason || '').trim().slice(0, 200) : '', at: (e && e.at) || '' });
+    });
+    return out;
+  }
   function sanitizeBank(b) {
     if (!b || typeof b !== 'object') return null;
     var qs = (Array.isArray(b.questions) ? b.questions : []).map(sanitizeQuestion).filter(Boolean);
@@ -2179,8 +2236,10 @@ var PdfText = (function () {
       lastCount: typeof b.lastCount === 'number' ? b.lastCount : 50,
       pos: typeof b.pos === 'string' ? b.pos : null,
       filter: (b.filter === 'todo' || b.filter === 'mix') ? b.filter : 'all',
-      questions: qs
+      questions: qs,
+      excluded: cleanExcludedSafe(b.excluded)
     };
+    if (b.pasted === true) bank.pasted = true;
     if (Array.isArray(b.mixOrder)) {
       var ids = {};
       qs.forEach(function (q) { ids[q.id] = true; });
@@ -2522,18 +2581,28 @@ var PdfText = (function () {
     if (n <= 8) return 3;
     return Math.max(3, Math.round(n * 0.35));
   }
-  function buildPrompt(lecture, type, n, avoid, weak) {
+  function buildPrompt(lecture, type, n, avoid, weak, excluded) {
     var p = [];
     p.push('你是出題老師。請根據下面的講義內容，用繁體中文出 ' + n + ' 題測驗題。');
     p.push(TYPE_RULE[type] || TYPE_RULE.single);
     p.push('規則：');
     p.push('1. 題目只能根據講義內容，答案要正確。');
+    p.push('講義範圍與防止亂編規則：');
+    p.push('（1）所有題幹、正確答案與解析都必須嚴格根據使用者提供的講義內容來出題與變化，嚴禁超出講義範圍自行補充、腦補或捏造講義沒寫的知識點。');
+    p.push('（2）若講義內容不足以出滿指定題數，請只出講義確實有涵蓋的高品質題目（寧缺勿濫，嚴禁為湊題數硬編或超範圍）。');
+    p.push('（3）解析請簡短說明講義中對應的重點依據。');
     p.push('2. 每一題的解析（explanation）都要用白話寫清楚三個部分，依序寫：');
     p.push('   （1）為什麼對：說明正確答案為什麼是對的。');
     p.push('   （2）容易搞混：說明其他選項錯在哪裡，或常見的混淆點（簡答題說明容易寫錯的地方）。');
     p.push('   （3）記憶小口訣：一句好記的小口訣或白話重點。');
     p.push('   不要只寫「講義說……」或只重述答案。');
+    p.push('   解析開頭必須標註「【講義依據】」並直接指出對應講義的章節、標題或關鍵原句（嚴禁捏造）。');
+    p.push('   若有任何講義以外的額外延伸說明，必須另起一段標註「【AI 補充】」，讓使用者一眼分清楚哪段是講義原文依據、哪段是 AI 補充；沒有補充則不要寫這段。');
     p.push('3. 題目之間不要重複，也不要只換句話說同一件事。');
+    p.push('選擇題（單選題、多選題）的錯誤選項規則：');
+    p.push('（1）每個錯誤選項都必須是同一份講義或同一專業領域中真實存在、容易混淆的概念、名詞、相鄰部位或相近數值，嚴禁憑空亂編不存在的名詞或搞笑選項。');
+    p.push('（2）四個選項的字數長度、語氣、結構與專業程度必須相近，不可讓正確答案特別長或特別詳細，也不可讓錯誤選項誤差過大、一看就猜得出答案。');
+    p.push('（3）嚴禁使用「以上皆是」「以上皆非」「無關常識」來湊選項；唯一正確答案必須完全符合講義內容、無爭議。');
     if (avoid && avoid.length) {
       p.push('4. 下面這些題目已經出過，請避開相同的題目和相同的考點：');
       avoid.slice(-300).forEach(function (s, i) { p.push('（' + (i + 1) + '）' + s); });
@@ -2549,6 +2618,14 @@ var PdfText = (function () {
       p.push('請讓這 ' + n + ' 題中約 ' + k + ' 題，針對上面錯題的觀念，換個問法出類似的加強題，不可以照抄原題或只改幾個字。');
       p.push('其餘的題目從講義出新題。所有題目都要避開下面列出的已出過題目。');
       p.push('針對錯題出的加強題，請在該題 JSON 裡加上 "isWeakPointVariant": true；其他題目不用加或填 false。');
+    }
+    if (excluded && excluded.length) {
+      p.push('6. 以下題目使用者覺得不好或無意義，請絕對不要再出這些題目，也避免出類似無意義的考法：');
+      excluded.slice(-300).forEach(function (e, i) {
+        var line = '（排除 ' + (i + 1) + '）' + (typeof e === 'string' ? e : e.text);
+        if (e && typeof e === 'object' && e.reason) line += '（原因：' + e.reason + '）';
+        p.push(line);
+      });
     }
     p.push('');
     p.push('只輸出 JSON，不要其他文字。格式如下：');
@@ -2609,6 +2686,11 @@ var PdfText = (function () {
     var seen = {};
     if (mode === 'more') b.questions.forEach(function (q) { avoid.push(q.stem); seen[normStem(q.stem)] = true; });
     var target = mode === 'more' ? b : null;
+    // v1.4：排除清單。再出一輪用這個題庫的排除清單＋全部排除清單；開新題庫時也避開全部排除過的題目
+    var excludedList = excludedForPrompt(mode === 'more' ? b : null);
+    var excludedKeys = {};
+    excludedList.forEach(function (e) { excludedKeys[normStem(e.text)] = true; });
+    var excludedSkipped = 0;
     var batchSize = n > 25 ? 25 : n;
     var batches = Math.ceil(n / batchSize);
     var added = [];
@@ -2640,8 +2722,8 @@ var PdfText = (function () {
             if (weakArg.want <= 0 && weakGot < weakTotal) weakArg.want = Math.min(askN, weakTotal - weakGot);
           }
           var body = {
-            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, selType, askN, avoid, weakArg) }] }],
-            generationConfig: { temperature: 0.7, responseMimeType: 'application/json', maxOutputTokens: 16384 }
+            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, selType, askN, avoid, weakArg, excludedList) }] }],
+            generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 16384 }
           };
           var res = await geminiGenerate(body, function () {
             $('gen-status').textContent = '服務較忙，自動換模型重試中…';
@@ -2650,6 +2732,7 @@ var PdfText = (function () {
           var qs = extractQuestions(responseText(res), selType);
           qs.forEach(function (q) {
             var k = normStem(q.stem);
+            if (k && excludedKeys[k]) { excludedSkipped++; return; }
             if (!k || seen[k]) { dupSkipped++; return; }
             if (gotNew.length >= want) return;
             seen[k] = true;
@@ -2823,6 +2906,9 @@ var PdfText = (function () {
     if (idx.some(function (i) { return i < 0; })) return null;
     if (!(idx[0] < idx[1] && idx[1] < idx[2])) return null;
     var out = [];
+    // v1.4：保留解析開頭的「【講義依據】」段落
+    var lead = t.slice(0, idx[0]).trim();
+    if (lead) out.push({ label: '', text: lead });
     for (var i = 0; i < 3; i++) {
       var seg = t.slice(idx[i], i < 2 ? idx[i + 1] : t.length);
       seg = seg.replace(new RegExp('^' + EXPLAIN_LABELS[i] + '\\s*[:：]\\s*'), '').trim();
@@ -2922,7 +3008,14 @@ var PdfText = (function () {
       var parts = splitExplanation(q.explanation);
       if (parts) {
         box.appendChild(el('p', { class: 'explain-title' }, '解析'));
-        parts.forEach(function (pt) { box.appendChild(el('p', null, pt.label + '：' + pt.text)); });
+        parts.forEach(function (pt) {
+        var line = pt.label ? (pt.label + '：' + pt.text) : pt.text;
+        var ai = line.indexOf('【AI 補充】');
+        if (ai > 0) {
+          box.appendChild(el('p', null, line.slice(0, ai).trim()));
+          box.appendChild(el('p', null, line.slice(ai).trim()));
+        } else box.appendChild(el('p', null, line));
+      });
       } else {
         box.appendChild(el('p', null, '解析：' + q.explanation));
       }
@@ -3177,6 +3270,7 @@ var PdfText = (function () {
       addNav();
     }
     appendQNoteBox(card, q);
+    if (ctx.mode === 'quiz') appendBadQuestionBox(card, ctx);
     box.appendChild(card);
     return card;
   }
@@ -3356,6 +3450,7 @@ var PdfText = (function () {
     }
     updateQuizHead(b);
     var item = list[pos];
+    if (b.filter !== 'mix' || true) saveLastPractice(b, item.q);
     renderQuestionCard({
       mode: 'quiz', bank: b, q: item.q, num: item.i + 1, container: $('quiz-card'),
       mix: b.filter === 'mix', seq: pos + 1,
@@ -3690,7 +3785,14 @@ var PdfText = (function () {
     var parts = splitExplanation(q.explanation);
     if (parts) {
       box.appendChild(el('p', { class: 'explain-title' }, '解析'));
-      parts.forEach(function (pt) { box.appendChild(el('p', null, pt.label + '：' + pt.text)); });
+      parts.forEach(function (pt) {
+        var line = pt.label ? (pt.label + '：' + pt.text) : pt.text;
+        var ai = line.indexOf('【AI 補充】');
+        if (ai > 0) {
+          box.appendChild(el('p', null, line.slice(0, ai).trim()));
+          box.appendChild(el('p', null, line.slice(ai).trim()));
+        } else box.appendChild(el('p', null, line));
+      });
     } else box.appendChild(el('p', null, '解析：' + q.explanation));
     parent.appendChild(box);
     var text = '解析：' + q.explanation;
@@ -3966,6 +4068,7 @@ var PdfText = (function () {
       btn('匯出備份', 'export-one', function () { exportBanks([b], b.name); });
       btn('刪除', 'delete-bank', function (x) {
         askConfirm('要刪除題庫「' + b.name + '」嗎？刪除後不能復原。', '確定刪除', function () {
+          if (Array.isArray(b.excluded) && b.excluded.length) saveGlobalExcluded(loadGlobalExcluded().concat(b.excluded));
           data.banks = data.banks.filter(function (y) { return y.id !== b.id; });
           if (data.currentBankId === b.id) data.currentBankId = data.banks.length ? data.banks[0].id : null;
           saveData(); renderBanks();
@@ -3991,11 +4094,13 @@ var PdfText = (function () {
       exportedAt: new Date().toISOString(),
       currentBankId: data.currentBankId,
       notes: loadQNotes(),
+      excluded: allExcluded(),
       banks: banks.map(function (b) {
         return {
           id: b.id, name: b.name, lectureText: b.lectureText, createdAt: b.createdAt, updatedAt: b.updatedAt,
           lastCount: b.lastCount, pos: b.pos, filter: b.filter,
           mixOrder: Array.isArray(b.mixOrder) ? b.mixOrder : undefined, mixPos: b.mixPos || undefined, mixDone: b.mixDone || undefined,
+          excluded: Array.isArray(b.excluded) ? b.excluded : [],
           questions: b.questions.map(function (q) {
             var o = { id: q.id, type: q.type, stem: q.stem, options: q.options, answer: q.answer, answerText: q.answerText, keywords: q.keywords, explanation: q.explanation, rec: q.rec };
             if (q.isWeakPointVariant) o.isWeakPointVariant = true;
@@ -4022,6 +4127,7 @@ var PdfText = (function () {
   });
 
   var pendingImport = null;
+  var pendingExcluded = [];
   $('btn-import-bank').addEventListener('click', function () { $('import-file').click(); });
   $('import-file').addEventListener('change', async function () {
     var f = this.files && this.files[0];
@@ -4031,13 +4137,14 @@ var PdfText = (function () {
       var text = decodeTxt(await f.arrayBuffer());
       var j = JSON.parse(text);
       var banks = null;
-      if (j && j.format === 'daidai-quiz-bank' && Array.isArray(j.banks)) { banks = j.banks; if (j.notes && typeof j.notes === 'object') { var curN = loadQNotes(); Object.keys(j.notes).forEach(function (nk) { if (typeof j.notes[nk] === 'string' && j.notes[nk].trim()) curN[nk] = j.notes[nk].trim(); }); saveQNotes(curN); } }
+      if (j && j.format === 'daidai-quiz-bank' && Array.isArray(j.banks)) { banks = j.banks; pendingExcluded = Array.isArray(j.excluded) ? j.excluded : []; if (j.notes && typeof j.notes === 'object') { var curN = loadQNotes(); Object.keys(j.notes).forEach(function (nk) { if (typeof j.notes[nk] === 'string' && j.notes[nk].trim()) curN[nk] = j.notes[nk].trim(); }); saveQNotes(curN); } }
       else if (Array.isArray(j)) banks = j;
       else if (j && Array.isArray(j.questions)) banks = [j];
       if (!banks) throw new Error('這不是題庫備份檔。');
       var clean = banks.map(sanitizeBank).filter(Boolean);
       if (!clean.length) throw new Error('備份檔裡沒有題庫。');
-      pendingImport = { banks: clean, currentBankId: j && j.currentBankId };
+      pendingImport = { banks: clean, currentBankId: j && j.currentBankId, excluded: pendingExcluded };
+    pendingExcluded = [];
       var total = clean.reduce(function (s, b) { return s + b.questions.length; }, 0);
       $('import-choice-text').textContent = '備份檔裡有 ' + clean.length + ' 個題庫，共 ' + total + ' 題。要怎麼匯入？';
       $('import-choice').hidden = false;
@@ -4047,6 +4154,11 @@ var PdfText = (function () {
       say('backup-status', (e && e.message === '這不是題庫備份檔。') || (e && e.message === '備份檔裡沒有題庫。') ? e.message : '這個檔案讀不開，請選題庫備份的 .json 檔。');
     }
   });
+  function absorbExcluded(banks, top) {
+    var add = Array.isArray(top) ? top.slice() : [];
+    (banks || []).forEach(function (b) { if (Array.isArray(b.excluded)) add = add.concat(b.excluded); });
+    if (add.length) saveGlobalExcluded(loadGlobalExcluded().concat(cleanExcluded(add)));
+  }
   function finishImport(msg) {
     pendingImport = null;
     $('import-choice').hidden = true;
@@ -4058,6 +4170,7 @@ var PdfText = (function () {
   $('btn-import-merge').addEventListener('click', function () {
     if (!pendingImport) return;
     var n = 0;
+    absorbExcluded(pendingImport.banks, pendingImport.excluded);
     pendingImport.banks.forEach(function (nb) {
       var old = findBank(nb.id);
       if (old) {
@@ -4072,6 +4185,7 @@ var PdfText = (function () {
   $('btn-import-replace').addEventListener('click', function () {
     if (!pendingImport) return;
     data.banks = pendingImport.banks;
+    absorbExcluded(pendingImport.banks, pendingImport.excluded);
     var cid = pendingImport.currentBankId;
     data.currentBankId = (cid && findBank(cid)) ? cid : data.banks[0].id;
     finishImport('已覆蓋匯入 ' + data.banks.length + ' 個題庫。');
@@ -4140,6 +4254,445 @@ var PdfText = (function () {
     $('tutorial').querySelector('summary').focus();
   });
 
+
+  /* ============================================================
+     v1.4：繼續上次練習、排除不好的題目、免金鑰貼上現成題庫
+     ============================================================ */
+
+  /* ---------- 排除清單 ---------- */
+  var EXCL_KEY = 'daidaiQuiz.excluded';
+  function cleanExcluded(arr) {
+    var out = [], seen = {};
+    (Array.isArray(arr) ? arr : []).forEach(function (e) {
+      if (!e) return;
+      var text = typeof e === 'string' ? e : String(e.text || e.stem || '');
+      text = text.trim();
+      if (!text) return;
+      var k = normStem(text);
+      if (!k || seen[k]) return;
+      seen[k] = true;
+      out.push({ text: text.slice(0, 500), reason: typeof e === 'object' ? String(e.reason || '').trim().slice(0, 200) : '', at: (e && e.at) || new Date().toISOString() });
+    });
+    return out;
+  }
+  function loadGlobalExcluded() {
+    try { var v = lsGet(EXCL_KEY, ''); return v ? cleanExcluded(JSON.parse(v)) : []; } catch (e) { return []; }
+  }
+  function saveGlobalExcluded(list) { lsSet(EXCL_KEY, JSON.stringify(cleanExcluded(list))); }
+  function allExcluded() {
+    var all = loadGlobalExcluded();
+    data.banks.forEach(function (b) { if (Array.isArray(b.excluded)) all = all.concat(b.excluded); });
+    return cleanExcluded(all);
+  }
+  function addExcluded(bank, item) {
+    var one = cleanExcluded([item])[0];
+    if (!one) return;
+    if (bank) {
+      if (!Array.isArray(bank.excluded)) bank.excluded = [];
+      bank.excluded = cleanExcluded(bank.excluded.concat([one]));
+    }
+    saveGlobalExcluded(loadGlobalExcluded().concat([one]));
+  }
+  function removeExcludedByKey(k) {
+    saveGlobalExcluded(loadGlobalExcluded().filter(function (e) { return normStem(e.text) !== k; }));
+    data.banks.forEach(function (b) {
+      if (Array.isArray(b.excluded)) b.excluded = b.excluded.filter(function (e) { return normStem(e.text) !== k; });
+    });
+  }
+  function excludedForPrompt(bank) {
+    var list = bank && Array.isArray(bank.excluded) ? bank.excluded.slice() : [];
+    return cleanExcluded(list.concat(loadGlobalExcluded()));
+  }
+  function renderExcluded() {
+    var list = allExcluded();
+    var ul = $('excluded-list');
+    if (!ul) return;
+    ul.innerHTML = '';
+    $('excluded-count').textContent = list.length ? ('已排除 ' + list.length + ' 題，以後出題不會再出這些題目。') : '目前沒有排除的題目。';
+    $('btn-excluded-clear').hidden = !list.length;
+    list.forEach(function (e, i) {
+      var li = el('li');
+      li.appendChild(el('p', null, (i + 1) + '. ' + e.text));
+      if (e.reason) li.appendChild(el('span', { class: 'note ex-reason' }, '原因：' + e.reason));
+      var btn = el('button', { type: 'button', class: 'ex-remove' }, '從排除清單拿掉');
+      btn.setAttribute('aria-label', '從排除清單拿掉：' + e.text);
+      btn.addEventListener('click', function () {
+        removeExcludedByKey(normStem(e.text));
+        saveData();
+        renderExcluded();
+        say('excluded-status', '已從排除清單拿掉這一題。');
+        var left = ul.querySelectorAll('.ex-remove');
+        var next = left[Math.min(i, left.length - 1)];
+        if (next) next.focus(); else { $('excluded-heading').focus(); }
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  }
+  $('btn-excluded-clear').addEventListener('click', function () {
+    $('excluded-confirm').hidden = false;
+    $('btn-excluded-clear-yes').focus();
+  });
+  $('btn-excluded-clear-no').addEventListener('click', function () {
+    $('excluded-confirm').hidden = true;
+    $('btn-excluded-clear').focus();
+    announce('已取消');
+  });
+  $('btn-excluded-clear-yes').addEventListener('click', function () {
+    saveGlobalExcluded([]);
+    data.banks.forEach(function (b) { b.excluded = []; });
+    saveData();
+    $('excluded-confirm').hidden = true;
+    renderExcluded();
+    say('excluded-status', '已清掉全部排除的題目。');
+    $('excluded-heading').focus();
+  });
+
+  /* ---------- 繼續上次練習 ---------- */
+  var LAST_KEY = 'daidaiQuiz.lastPractice';
+  function loadLastPractice() {
+    try { var v = lsGet(LAST_KEY, ''); var o = v ? JSON.parse(v) : null; return (o && typeof o === 'object' && o.bankId && o.questionId) ? o : null; } catch (e) { return null; }
+  }
+  function saveLastPractice(b, q) {
+    if (!b || !q) return;
+    var idx = b.questions.indexOf(q);
+    if (idx < 0) idx = b.questions.findIndex(function (x) { return x.id === q.id; });
+    if (idx < 0) return;
+    lsSet(LAST_KEY, JSON.stringify({ bankId: b.id, bankName: b.name, questionId: q.id, questionIndex: idx + 1, total: b.questions.length, at: new Date().toISOString() }));
+    updateContinueBtn();
+  }
+  function validLastPractice() {
+    var rec = loadLastPractice();
+    if (!rec) return null;
+    var b = findBank(rec.bankId);
+    if (!b || !b.questions.length) return null;
+    var idx = b.questions.findIndex(function (q) { return q.id === rec.questionId; });
+    if (idx < 0) {
+      idx = Math.min(Math.max((rec.questionIndex || 1) - 1, 0), b.questions.length - 1);
+    }
+    return { bank: b, idx: idx, q: b.questions[idx] };
+  }
+  function updateContinueBtn() {
+    var row = $('continue-row');
+    if (!row) return;
+    var v = validLastPractice();
+    row.hidden = !v;
+    if (v) $('btn-continue').textContent = '繼續上次練習（《' + v.bank.name + '》第 ' + (v.idx + 1) + ' 題）';
+  }
+  $('btn-continue').addEventListener('click', function () {
+    var v = validLastPractice();
+    if (!v) { updateContinueBtn(); announce('沒有上次的練習紀錄。'); return; }
+    data.currentBankId = v.bank.id;
+    v.bank.filter = 'all';
+    v.bank.pos = v.q.id;
+    quizMode = 'practice';
+    lsSet(LS.quizMode, 'practice');
+    saveData();
+    selectTab('tab-quiz', false);
+    var msg = '繼續上次練習，《' + v.bank.name + '》第 ' + (v.idx + 1) + ' 題。';
+    announce(msg);
+    speak(msg);
+    focusStem('quiz');
+    if (!document.activeElement || document.activeElement === document.body) {
+      var h = $('panel-quiz').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
+    }
+  });
+
+  /* ---------- 這題不好，刪掉且以後不出 ---------- */
+  function appendBadQuestionBox(card, ctx) {
+    var q = ctx.q, bank = ctx.bank;
+    var btn = el('button', { type: 'button', class: 'bad-q-btn', 'aria-expanded': 'false' }, '這題不好，刪掉且以後不出');
+    var panel = el('div', { class: 'bad-q-panel', role: 'group' });
+    panel.hidden = true;
+    var iid = 'bad-reason-' + q.id;
+    panel.setAttribute('aria-label', '刪掉這題');
+    var lab = el('label', { for: iid }, '原因（可不填，例如：太簡單、跟考試無關）');
+    var inp = el('input', { type: 'text', id: iid, autocomplete: 'off' });
+    var row = el('div', { class: 'row' });
+    var yes = el('button', { type: 'button', class: 'primary bad-q-yes' }, '確定刪掉並記住');
+    var no = el('button', { type: 'button', class: 'bad-q-no' }, '取消');
+    row.appendChild(yes); row.appendChild(no);
+    panel.appendChild(lab); panel.appendChild(inp); panel.appendChild(row);
+    btn.addEventListener('click', function () {
+      var open = panel.hidden;
+      panel.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) { inp.focus(); announce('可以寫原因，也可以不寫。寫好按「確定刪掉並記住」。'); }
+    });
+    no.addEventListener('click', function () {
+      panel.hidden = true;
+      btn.setAttribute('aria-expanded', 'false');
+      btn.focus();
+      announce('已取消，這題保留。');
+    });
+    yes.addEventListener('click', function () { deleteBadQuestion(bank, q, inp.value); });
+    card.appendChild(btn);
+    card.appendChild(panel);
+  }
+  function deleteBadQuestion(bank, q, reason) {
+    var list = quizList(bank);
+    var pos = list.findIndex(function (x) { return x.q.id === q.id; });
+    var nextId = null;
+    if (pos >= 0 && pos < list.length - 1) nextId = list[pos + 1].q.id;
+    else if (pos > 0) nextId = list[pos - 1].q.id;
+    var num = bank.questions.indexOf(q) + 1;
+    addExcluded(bank, { text: q.stem, reason: String(reason || '').trim(), at: new Date().toISOString() });
+    bank.questions = bank.questions.filter(function (x) { return x.id !== q.id; });
+    if (Array.isArray(bank.mixOrder)) bank.mixOrder = bank.mixOrder.filter(function (id) { return id !== q.id; });
+    if (bank.mixDone && bank.mixDone[q.id]) delete bank.mixDone[q.id];
+    if (bank.pos === q.id) bank.pos = nextId;
+    if (bank.mixPos === q.id) bank.mixPos = nextId;
+    bank.updatedAt = new Date().toISOString();
+    var notes = loadQNotes();
+    if (notes[q.id]) { delete notes[q.id]; saveQNotes(notes); }
+    // 上次練習紀錄如果是這題，改記下一題
+    var last = loadLastPractice();
+    if (last && last.questionId === q.id) {
+      var nq = nextId ? findQ(bank, nextId) : null;
+      if (nq) saveLastPractice(bank, nq.q); else lsDel(LAST_KEY);
+    }
+    saveData();
+    renderQuiz();
+    updateContinueBtn();
+    var msg;
+    if (!bank.questions.length) msg = '已刪掉第 ' + num + ' 題並記住，以後不會再出這題。這個題庫已經沒有題目了。';
+    else if (!nextId || !quizList(bank).length) msg = '已刪掉第 ' + num + ' 題並記住，以後不會再出這題。';
+    else msg = '已刪掉第 ' + num + ' 題並記住，以後不會再出這題。';
+    announce(msg);
+    speak(msg);
+    var stem = $('quiz-stem');
+    if (stem && !$('practice-area').hidden) focusStem('quiz');
+    else {
+      var h = $('panel-quiz').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
+    }
+  }
+
+  /* ---------- 免金鑰貼上現成題庫 ---------- */
+  var PASTE_SAMPLE = [
+    '1. 按摩前後都要做什麼？',
+    'A. 洗手',
+    'B. 喝水',
+    'C. 開燈',
+    'D. 關門',
+    '答案：A',
+    '解析：按摩前後都要洗手，避免把細菌傳給客人。',
+    '',
+    '2. 客人發燒時，適合馬上按摩。',
+    '答案：X',
+    '解析：發燒時不適合馬上按摩。',
+    '',
+    '3. 成人全身大約有幾塊骨頭？',
+    '答案：206 塊',
+    '解析：大人骨頭二零六。'
+  ].join('\n');
+
+  function toHalfWidth(s) {
+    // 只把全形的數字、英文字母和括號換成半形，標點符號保留原樣
+    return String(s || '').replace(/[０-９Ａ-Ｚａ-ｚ（）]/g, function (ch) { return String.fromCharCode(ch.charCodeAt(0) - 0xFEE0); }).replace(/　/g, ' ');
+  }
+  var RE_ANSWER = /^\s*(?:正確答案|參考答案|答案|解答|答|ans(?:wer)?)\s*[:：]\s*(.*)$/i;
+  var RE_EXPLAIN = /^\s*(?:解析|說明|詳解)\s*[:：]\s*(.*)$/;
+  function qMarker(line) {
+    var t = line.trim();
+    var m = /^第\s*(\d+)\s*題\s*[:：、.．]?\s*(.*)$/.exec(t);
+    if (m) return { n: +m[1], rest: m[2], strong: true };
+    m = /^Q\s*(\d+)\s*[:：.、．)]?\s*(.*)$/i.exec(t);
+    if (m) return { n: +m[1], rest: m[2], strong: true };
+    m = /^[(]\s*(\d+)\s*[)]\s*[:：.、．]?\s*(.*)$/.exec(t);
+    if (m) return { n: +m[1], rest: m[2], strong: false };
+    m = /^(\d+)\s*[.、．)]\s*(.*)$/.exec(t);
+    if (m) return { n: +m[1], rest: m[2], strong: false };
+    return null;
+  }
+  function letterChoice(line) {
+    var t = line.trim();
+    var m = /^[(]?\s*([A-Ha-h])\s*[).、．:：]\s*(.*)$/.exec(t);
+    if (m && m[2].trim()) return { key: m[1].toUpperCase(), text: m[2].trim() };
+    m = /^[(]\s*([A-Ha-h])\s*[)]\s*(.*)$/.exec(t);
+    if (m && m[2].trim()) return { key: m[1].toUpperCase(), text: m[2].trim() };
+    return null;
+  }
+  // 一行裡有好幾個選項：題目 (A) xx (B) yy
+  function splitInlineChoices(text) {
+    var re = /(?:^|\s)[(]?\s*([A-Ha-h])\s*[).、．]\s*/g;
+    var hits = [], m;
+    while ((m = re.exec(text))) hits.push({ key: m[1].toUpperCase(), start: m.index, end: re.lastIndex });
+    // 要從 A 開始而且依序
+    var startAt = -1;
+    for (var i = 0; i < hits.length; i++) if (hits[i].key === 'A') { startAt = i; break; }
+    if (startAt < 0) return null;
+    var seq = [hits[startAt]];
+    for (var j = startAt + 1; j < hits.length; j++) {
+      if (hits[j].key.charCodeAt(0) === seq[seq.length - 1].key.charCodeAt(0) + 1) seq.push(hits[j]);
+    }
+    if (seq.length < 2) return null;
+    var opts = seq.map(function (h, k) {
+      var end = k + 1 < seq.length ? seq[k + 1].start : text.length;
+      return { key: h.key, text: text.slice(h.end, end).trim() };
+    });
+    return { stem: text.slice(0, seq[0].start).trim(), options: opts };
+  }
+  function parsePastedBank(raw) {
+    var text = toHalfWidth(raw).replace(/\r\n?/g, '\n');
+    var lines = text.split('\n');
+    var blocks = [];
+    var cur = null;
+    var lastNum = 0;
+    function startBlock(n, rest, label) {
+      cur = { n: n, label: label, lines: [], answer: null, explain: [], opts: [], numericOpts: false, hasAnswer: false, stage: 'stem' };
+      if (rest && rest.trim()) cur.lines.push(rest.trim());
+      blocks.push(cur);
+      lastNum = n;
+    }
+    lines.forEach(function (line) {
+      var t = line.trim();
+      if (!t) return;
+      var am = RE_ANSWER.exec(t);
+      if (am && cur) { cur.answer = am[1].trim(); cur.hasAnswer = true; cur.stage = 'answer'; return; }
+      var em = RE_EXPLAIN.exec(t);
+      if (em && cur) { cur.explain.push(em[1].trim()); cur.stage = 'explain'; return; }
+      var qm = qMarker(t);
+      var lc = letterChoice(t);
+      if (qm && !lc) {
+        var isNew = false;
+        if (!cur) isNew = true;
+        else if (qm.strong) isNew = true;
+        else if (cur.hasAnswer) isNew = true;
+        else if (qm.n === lastNum + 1 && !(cur.numericOpts && qm.n === cur.opts.length + 1)) isNew = true;
+        else if (qm.n === lastNum + 1 && cur.opts.length && !cur.numericOpts) isNew = true;
+        else if (!cur.opts.length && !cur.lines.length) isNew = true;
+        if (isNew) { startBlock(qm.n, qm.rest, t.slice(0, 12)); return; }
+        // 數字選項
+        if (cur && !cur.hasAnswer) {
+          cur.opts.push({ key: String.fromCharCode(64 + cur.opts.length + 1), text: qm.rest.trim(), num: qm.n });
+          cur.numericOpts = true;
+          cur.stage = 'opts';
+          return;
+        }
+      }
+      if (!cur) {
+        // 沒有題號的第一題：當成一題
+        if (lc) return;
+        startBlock(blocks.length + 1, t, t.slice(0, 12));
+        lastNum = 0;
+        return;
+      }
+      if (lc && !cur.hasAnswer) {
+        var multi = splitInlineChoices(t);
+        if (multi && multi.options.length >= 2 && !multi.stem) multi.options.forEach(function (o) { cur.opts.push({ key: o.key, text: o.text }); });
+        else cur.opts.push({ key: lc.key, text: lc.text });
+        cur.stage = 'opts'; return;
+      }
+      if (cur.stage === 'explain') { cur.explain.push(t); return; }
+      if (cur.stage === 'answer') { cur.answer = (cur.answer ? cur.answer + ' ' : '') + t; return; }
+      if (cur.stage === 'opts' && cur.opts.length) { cur.opts[cur.opts.length - 1].text += t; return; }
+      cur.lines.push(t);
+    });
+
+    var questions = [], bad = [];
+    blocks.forEach(function (b, bi) {
+      var label = '第 ' + (b.n || (bi + 1)) + ' 題';
+      var stem = b.lines.join(' ').trim();
+      var opts = b.opts.slice();
+      if (opts.length < 2) {
+        var inl = splitInlineChoices(stem);
+        if (inl && inl.stem) { stem = inl.stem; opts = inl.options; }
+      }
+      // 題目後面同一行寫了答案
+      var ans = b.answer;
+      if (ans == null) {
+        var m2 = /(?:正確答案|參考答案|答案|解答)\s*[:：]\s*(.+)$/.exec(stem);
+        if (m2) { ans = m2[1].trim(); stem = stem.slice(0, m2.index).trim(); }
+      }
+      if (!stem) { bad.push(label + '：沒有題目文字'); return; }
+      if (ans == null || !String(ans).trim()) { bad.push(label + '：沒有找到「答案：」'); return; }
+      ans = String(ans).trim();
+      var q = null;
+      var ansClean = ans.replace(/[()（）\s.、．]/g, '');
+      var tfMap = { 'O': 'O', '○': 'O', '是': 'O', '對': 'O', '正確': 'O', 'T': 'O', 'TRUE': 'O', 'V': 'O', 'X': 'X', '×': 'X', '╳': 'X', '否': 'X', '錯': 'X', '錯誤': 'X', '不正確': 'X', 'F': 'X', 'FALSE': 'X' };
+      var tfKey = tfMap[ansClean.toUpperCase()] || tfMap[ansClean];
+      var letters = /^[A-Ha-h]+$/.test(ansClean) ? ansClean.toUpperCase().split('').filter(function (k, i, a) { return a.indexOf(k) === i; }).sort() : null;
+      if (opts.length >= 2) {
+        var mapped = opts.map(function (o, i) { return { key: String.fromCharCode(65 + i), text: o.text }; });
+        var answer = null;
+        if (b.numericOpts && /^\d+$/.test(ansClean)) {
+          var idx = opts.findIndex(function (o) { return o.num === +ansClean; });
+          if (idx < 0 && +ansClean >= 1 && +ansClean <= opts.length) idx = +ansClean - 1;
+          if (idx >= 0) answer = [mapped[idx].key];
+        }
+        if (!answer && letters) {
+          if (b.numericOpts) answer = letters; else answer = letters;
+          answer = answer.filter(function (k) { return mapped.some(function (o) { return o.key === k; }); });
+          if (!answer.length) answer = null;
+        }
+        if (!answer) {
+          var hit = mapped.filter(function (o) { return normStem(o.text) === normStem(ans); });
+          if (hit.length) answer = hit.map(function (o) { return o.key; });
+        }
+        if (!answer) { bad.push(label + '：答案「' + ans + '」對不到選項'); return; }
+        q = { type: answer.length > 1 ? 'multi' : 'single', stem: stem, options: mapped, answer: answer };
+      } else if (tfKey) {
+        q = { type: 'tf', stem: stem, answer: [tfKey] };
+      } else {
+        q = { type: 'short', stem: stem, answerText: ans };
+      }
+      q.explanation = b.explain.join(' ').trim();
+      var s = sanitizeQuestion(q);
+      if (!s) { bad.push(label + '：內容不完整'); return; }
+      questions.push(s);
+    });
+    return { questions: questions, bad: bad, blocks: blocks.length };
+  }
+
+  $('btn-paste-sample').addEventListener('click', function () {
+    $('paste-bank-text').value = PASTE_SAMPLE;
+    if (!$('paste-bank-name').value.trim()) $('paste-bank-name').value = '乙級按摩現成題庫';
+    say('paste-status', '已填入範例格式，共 3 題：單選題、是非題、簡答題。');
+  });
+  $('btn-paste-go').addEventListener('click', function () {
+    var raw = $('paste-bank-text').value || '';
+    var badUl = $('paste-bad-list');
+    badUl.innerHTML = ''; badUl.hidden = true;
+    if (!raw.trim()) { say('paste-status', '請先貼上題目，或按「填入範例格式」看看寫法。'); $('paste-bank-text').focus(); return; }
+    var r = parsePastedBank(raw);
+    if (!r.questions.length) {
+      say('paste-status', '沒有讀到可以用的題目。請確認每題有題號，而且有「答案：」。可以按「填入範例格式」看看寫法。');
+      return;
+    }
+    var name = $('paste-bank-name').value.trim() || '貼上的題庫';
+    var now = new Date().toISOString();
+    var bank = sanitizeBank({ id: uid('bank'), name: name, lectureText: '', createdAt: now, updatedAt: now, questions: [] });
+    bank.questions = r.questions;
+    bank.pasted = true;
+    data.banks.push(bank);
+    data.currentBankId = bank.id;
+    bank.filter = 'all';
+    bank.pos = bank.questions[0].id;
+    quizMode = 'practice';
+    lsSet(LS.quizMode, 'practice');
+    saveData();
+    var msg = '已轉成題庫「' + bank.name + '」，共 ' + bank.questions.length + ' 題。';
+    if (r.bad.length) msg += '有 ' + r.bad.length + ' 題沒讀懂，沒有放進去：' + r.bad.join('；') + '。';
+    $('paste-status').textContent = msg;
+    if (r.bad.length) {
+      r.bad.forEach(function (x) { badUl.appendChild(el('li', null, x)); });
+      badUl.hidden = false;
+    }
+    $('paste-bank-text').value = '';
+    selectTab('tab-quiz', false);
+    announce(msg);
+    speak(msg);
+    var h = $('panel-quiz').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
+  });
+  $('link-paste-bank').addEventListener('click', function (e) {
+    e.preventDefault();
+    selectTab('tab-set', false);
+    var h = $('paste-bank-heading');
+    h.focus();
+    try { h.scrollIntoView({ block: 'start' }); } catch (err) { /* 忽略 */ }
+    announce('免金鑰貼上現成題庫');
+  });
+
   /* ---------- 啟動 ---------- */
   function init() {
     applyTheme();
@@ -4155,11 +4708,15 @@ var PdfText = (function () {
     if (!$(t) || $(t).getAttribute('role') !== 'tab') t = 'tab-make';
     selectTab(t, false);
     updateMakePanel();
+    updateContinueBtn();
   }
   window.QuizDebug = {
     getData: function () { return JSON.parse(JSON.stringify(data)); },
     lastModel: function () { return lastModelUsed; },
-    normStem: normStem
+    normStem: normStem,
+    buildPrompt: function () { return buildPrompt.apply(null, arguments); },
+    parsePastedBank: function (t) { return parsePastedBank(t); },
+    allExcluded: function () { return allExcluded(); }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
