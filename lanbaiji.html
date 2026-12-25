@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>特呆藍白機 v1.1</title>
+<title>特呆藍白機 v1.2</title>
 <style>
 
 :root {
@@ -374,6 +374,14 @@ legend { font-weight: 800; padding: 0 6px; }
   .stats-list li { border: 1px solid var(--border, #888); border-radius: 8px; padding: 10px 12px; }
   .stats-confirm { margin-top: 10px; padding: 12px; border: 2px solid #ffe600; border-radius: 10px; }
 
+
+  /* ===== v1.2 視聽桌球 ===== */
+  #tt-court-wrap { width: 100%; max-width: 420px; margin: 8px 0; }
+  #tt-canvas { display: block; width: 100%; height: auto; border-radius: 10px; }
+  .tt-hits { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+  .tt-hits button { flex: 1 1 90px; min-height: 64px; font-size: 1.25em; margin: 0; }
+  #tt-hit-one { flex: 1 1 100%; min-height: 84px; font-size: 1.5em; }
+  #tt-score { font-size: 1.15em; }
 </style>
 </head>
 <body>
@@ -402,6 +410,7 @@ legend { font-weight: 800; padding: 0 6px; }
     <button type="button" role="tab" id="tab-card" aria-controls="panel-card" aria-selected="false" tabindex="-1">卡牌</button>
     <button type="button" role="tab" id="tab-puzzle" aria-controls="panel-puzzle" aria-selected="false" tabindex="-1">益智</button>
     <button type="button" role="tab" id="tab-word" aria-controls="panel-word" aria-selected="false" tabindex="-1">文字闖關</button>
+    <button type="button" role="tab" id="tab-tt" aria-controls="panel-tt" aria-selected="false" tabindex="-1">桌球</button>
     <button type="button" role="tab" id="tab-settings" aria-controls="panel-settings" aria-selected="false" tabindex="-1">設定與關卡</button>
   </div>
 
@@ -889,6 +898,60 @@ legend { font-weight: 800; padding: 0 6px; }
     </div>
   </section>
 
+  <section role="tabpanel" id="panel-tt" aria-labelledby="tab-tt" tabindex="0" hidden>
+    <h2>桌球</h2>
+    <details class="tut" id="tut-tt">
+      <summary>從零學桌球</summary>
+      <div class="tut-body">
+        <ol>
+          <li>怎麼玩：你和電腦隔著球桌對打。球飛到你這邊、落在你這半桌之後，在球進入下方發亮的「擊球區」時揮拍，就能把球打回去。</li>
+          <li>聽聲音判斷：電腦擊球是「咚」。球落在電腦那邊聲音比較輕、比較低；球落在你這邊聲音比較響、比較亮，這就是準備揮拍的提示。球進入擊球區時會「叮」一聲。聲音在左耳、中間或右耳，代表球在左邊、中間或右邊。</li>
+          <li>三方位聽聲辨位：聽球在哪一邊，按「左邊回擊」、「中間回擊」或「右邊回擊」。鍵盤按左方向鍵或 A 打左邊，下方向鍵或 S 打中間，右方向鍵或 D 打右邊。方位對、時機對才算打到。</li>
+          <li>單鍵只抓時機：按「揮拍回擊」，或鍵盤空白鍵、Enter。球拍會自己移到球的那一邊，你只要專心抓時機。</li>
+          <li>時機：在擊球區正中間揮拍是完美擊球，會「砰」一聲扣殺。太早揮拍、太晚沒揮、或方位選錯，這一分就是對方的。</li>
+          <li>正式 11 分制：先拿到 11 分的一方獲勝。如果打成 10 比 10，要連贏 2 分才算贏。</li>
+          <li>發球：每 2 分換一次發球。打成 10 比 10 之後，每 1 分就換一次發球。</li>
+          <li>球速：慢速新手的擊球時間最長，標準對打其次，高手快球最快。</li>
+          <li>開始前可以先按「試聽左中右音效」，聽聽左邊、中間、右邊的聲音差在哪裡。戴耳機聽最清楚。</li>
+        </ol>
+        <div class="row">
+          <button type="button" class="tut-read" data-tut="tut-tt">唸給我聽</button>
+          <button type="button" class="tut-close" data-tut="tut-tt">收起教學</button>
+        </div>
+      </div>
+    </details>
+
+    <div class="row" role="group" aria-label="球速">
+      <span>球速：</span>
+      <button type="button" class="tt-speed" data-speed="slow" aria-pressed="true">慢速新手</button>
+      <button type="button" class="tt-speed" data-speed="normal" aria-pressed="false">標準對打</button>
+      <button type="button" class="tt-speed" data-speed="fast" aria-pressed="false">高手快球</button>
+    </div>
+    <div class="row" role="group" aria-label="操作方式">
+      <span>操作方式：</span>
+      <button type="button" class="tt-mode" data-mode="three" aria-pressed="true">三方位聽聲辨位</button>
+      <button type="button" class="tt-mode" data-mode="one" aria-pressed="false">單鍵只抓時機</button>
+    </div>
+
+    <div id="tt-court-wrap"><canvas id="tt-canvas" width="360" height="480" aria-hidden="true"></canvas></div>
+    <p class="status" id="tt-score">我方 0 分：電腦 0 分｜目前連擊 0 拍｜輪到我方發球</p>
+    <p class="status" id="tt-status" role="status" aria-live="polite">按「開始比賽」開始。建議先按「試聽左中右音效」。</p>
+
+    <div class="tt-hits" id="tt-hits-three" role="group" aria-label="三方位回擊">
+      <button type="button" id="tt-hit-left">左邊回擊</button>
+      <button type="button" id="tt-hit-mid">中間回擊</button>
+      <button type="button" id="tt-hit-right">右邊回擊</button>
+    </div>
+    <div class="tt-hits" id="tt-hits-one" role="group" aria-label="單鍵回擊" hidden>
+      <button type="button" id="tt-hit-one" class="primary">揮拍回擊</button>
+    </div>
+    <div class="row">
+      <button type="button" id="tt-start" class="primary">開始比賽</button>
+      <button type="button" id="tt-pause" aria-pressed="false">暫停</button>
+      <button type="button" id="tt-listen">試聽左中右音效</button>
+    </div>
+  </section>
+
   <section role="tabpanel" id="panel-settings" aria-labelledby="tab-settings" tabindex="0" hidden>
     <h2>設定與關卡</h2>
 
@@ -898,15 +961,15 @@ legend { font-weight: 800; padding: 0 6px; }
     </div>
 
     <div class="setting-block" id="game-stats-box">
-      <h3>全遊戲戰績總覽（9 款遊戲）</h3>
-      <p id="stats-summary-line">正在載入 9 款遊戲的遊玩與過關紀錄…</p>
-      <ul id="stats-list" class="stats-list" aria-label="9 款遊戲戰績清單"></ul>
+      <h3>全遊戲戰績總覽（10 款遊戲）</h3>
+      <p id="stats-summary-line">正在載入 10 款遊戲的遊玩與過關紀錄…</p>
+      <ul id="stats-list" class="stats-list" aria-label="10 款遊戲戰績清單"></ul>
       <div class="row">
         <button type="button" id="btn-read-stats" class="primary">唸出戰績總覽</button>
         <button type="button" id="btn-reset-stats">重設戰績</button>
       </div>
       <div id="stats-reset-confirm" class="stats-confirm" hidden>
-        <p>確定要清除這 9 款遊戲的戰績統計嗎？</p>
+        <p>確定要清除這 10 款遊戲的戰績統計嗎？</p>
         <div class="row">
           <button type="button" id="btn-reset-stats-yes" class="primary">確定重設</button>
           <button type="button" id="btn-reset-stats-no">取消</button>
@@ -4805,7 +4868,8 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     { id: 'sdk', name: '數獨', panel: 'panel-sdk' },
     { id: 'ab', name: '猜數字', panel: 'panel-ab' },
     { id: 'simon', name: '音色記憶', panel: 'panel-simon' },
-    { id: 'word', name: '文字闖關', panel: 'panel-word' }
+    { id: 'word', name: '文字闖關', panel: 'panel-word' },
+    { id: 'tt', name: '桌球', panel: 'panel-tt' }
   ];
 
   function $(id) { return document.getElementById(id); }
@@ -4855,6 +4919,17 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     return 'xq';
   }
 
+  function recordTT(won, bestRally) {
+    var st = loadStats();
+    var g = st.tt;
+    if (!g) return;
+    g.plays += 1;
+    if (won) g.wins += 1;
+    if (typeof bestRally === 'number' && bestRally > g.best) g.best = bestRally;
+    saveStats(st);
+    renderStats();
+  }
+
   function recordStat(gameId, won, bestVal) {
     var st = loadStats();
     var g = st[gameId];
@@ -4899,14 +4974,16 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
       totalPlays += plays;
       totalWins += wins;
       var rate = plays ? Math.round(wins / plays * 100) : 0;
-      var txt = g.name + '：玩過 ' + plays + ' 場，勝／過關 ' + wins + ' 次（勝率 ' + rate + '%），最高紀錄 ' + cleared;
+      var txt = g.id === 'tt'
+        ? g.name + '：玩過 ' + plays + ' 場，勝 ' + wins + ' 次（勝率 ' + rate + '%），最高連擊 ' + s.best + ' 拍'
+        : g.name + '：玩過 ' + plays + ' 場，勝／過關 ' + wins + ' 次（勝率 ' + rate + '%），最高紀錄 ' + cleared;
       lines.push(txt);
       var li = document.createElement('li');
       li.textContent = txt;
       ul.appendChild(li);
     });
     if (sum) {
-      sum.textContent = '9 款遊戲總計遊玩 ' + totalPlays + ' 場，累計勝／過關 ' + totalWins + ' 次。';
+      sum.textContent = '10 款遊戲總計遊玩 ' + totalPlays + ' 場，累計勝／過關 ' + totalWins + ' 次。';
     }
     return lines;
   }
@@ -4914,6 +4991,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   // Hook into TEDAI.sfxWin & TEDAI.autoSpeak without altering any game rules
   if (window.TEDAI) {
     window.TEDAI.recordStat = recordStat;
+    window.TEDAI.recordTT = recordTT;
     window.TEDAI.renderStats = renderStats;
     var origWin = window.TEDAI.sfxWin;
     window.TEDAI.sfxWin = function () {
@@ -4954,7 +5032,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
       saveStats(emptyStats());
       boxConf.hidden = true;
       renderStats();
-      if (window.TEDAI && window.TEDAI.autoSpeak) window.TEDAI.autoSpeak('已重設全部 9 款遊戲的戰績。');
+      if (window.TEDAI && window.TEDAI.autoSpeak) window.TEDAI.autoSpeak('已重設全部 10 款遊戲的戰績。');
     });
     $('btn-reset-stats-no').addEventListener('click', function () {
       boxConf.hidden = true;
@@ -4963,6 +5041,401 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   }
 
   renderStats();
+})();
+</script>
+
+<script>
+/* ===== v1.2 視聽桌球（畫面＋左右耳立體聲） ===== */
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  var panel = $('panel-tt');
+  if (!panel) return;
+  var canvas = $('tt-canvas'), ctx = canvas.getContext('2d');
+  var LANES = ['左邊', '中間', '右邊'];
+  var PAN = [-0.8, 0, 0.8];
+  var SPEEDS = {
+    slow:   { flight: 1700, win: 1100, perfect: 260, aiMiss: 0.30 },
+    normal: { flight: 1200, win: 750,  perfect: 180, aiMiss: 0.20 },
+    fast:   { flight: 850,  win: 500,  perfect: 120, aiMiss: 0.12 }
+  };
+  var S = {
+    speed: 'slow', mode: 'three',
+    state: 'idle', // idle | serve | flight | window | pause-gap | over
+    me: 0, ai: 0, rally: 0, bestRally: 0,
+    firstServer: 'me', server: 'me',
+    dir: 'toMe', lane: 1, fromLane: 1, paddle: 1, aiPaddle: 1,
+    t0: 0, paused: false, pauseAt: 0, gapNext: null, gapAt: 0,
+    trail: [], sweet: false, flash: 0, lastMsg: ''
+  };
+  try { var sv = localStorage.getItem('tedai.tt.speed'); if (SPEEDS[sv]) S.speed = sv; var mv = localStorage.getItem('tedai.tt.mode'); if (mv === 'one' || mv === 'three') S.mode = mv; } catch (e) {}
+
+  /* ---------- 立體聲音效 ---------- */
+  var actx = null;
+  function soundOn() { try { return localStorage.getItem('tedai.sound') !== '0'; } catch (e) { return true; } }
+  function ac() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!actx) actx = new AC();
+    if (actx.state === 'suspended') { try { actx.resume(); } catch (e) {} }
+    return actx;
+  }
+  function out(c, pan) {
+    var g = c.createGain();
+    if (typeof c.createStereoPanner === 'function') {
+      var p = c.createStereoPanner();
+      p.pan.value = Math.max(-1, Math.min(1, pan || 0));
+      g.connect(p); p.connect(c.destination);
+    } else { g.connect(c.destination); }
+    return g;
+  }
+  function beep(freq, dur, pan, type, vol, delay, freq2) {
+    if (!soundOn()) return;
+    try {
+      var c = ac(); if (!c) return;
+      var t0 = c.currentTime + (delay || 0);
+      var o = c.createOscillator(), g = out(c, pan);
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if (freq2) o.frequency.exponentialRampToValueAtTime(freq2, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(vol || 0.2, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  function noise(dur, pan, vol, delay, hp) {
+    if (!soundOn()) return;
+    try {
+      var c = ac(); if (!c) return;
+      var t0 = c.currentTime + (delay || 0);
+      var n = Math.floor(c.sampleRate * dur), buf = c.createBuffer(1, n, c.sampleRate), d = buf.getChannelData(0);
+      for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+      var src = c.createBufferSource(); src.buffer = buf;
+      var f = c.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp || 800;
+      var g = out(c, pan); g.gain.value = vol || 0.3;
+      src.connect(f); f.connect(g); src.start(t0);
+    } catch (e) {}
+  }
+  var SFX = {
+    oppHit: function (p) { beep(190, 0.16, p, 'triangle', 0.35, 0, 120); },
+    bounceOpp: function (p) { beep(380, 0.09, p, 'sine', 0.12, 0, 300); },
+    bounceMe: function (p) { beep(760, 0.12, p, 'sine', 0.38, 0, 620); },
+    ready: function (p) { beep(1320, 0.14, p, 'sine', 0.25); beep(1760, 0.12, p, 'sine', 0.15, 0.05); },
+    ret: function (p) { noise(0.07, p, 0.45, 0, 1200); beep(520, 0.06, p, 'square', 0.12); },
+    smash: function (p) { noise(0.12, p, 0.6, 0, 500); beep(160, 0.18, p, 'sawtooth', 0.3, 0, 70); },
+    won: function () { [659, 784, 988, 1319].forEach(function (f, i) { beep(f, 0.18, 0, 'sine', 0.25, i * 0.11); }); },
+    lost: function () { beep(220, 0.35, 0, 'sawtooth', 0.16, 0, 140); },
+    matchWon: function () { [523, 659, 784, 1047, 1319].forEach(function (f, i) { beep(f, 0.25, 0, 'triangle', 0.28, i * 0.14); }); },
+    matchLost: function () { beep(300, 0.3, 0, 'triangle', 0.2); beep(200, 0.5, 0, 'triangle', 0.2, 0.3); }
+  };
+
+  /* ---------- 畫面 ---------- */
+  function themeHigh() { return document.documentElement.getAttribute('data-theme') !== 'normal'; }
+  function laneX(l) { return 60 + l * 120; }
+  function draw() {
+    var high = themeHigh();
+    var court = high ? '#000000' : '#0369a1';
+    var line = '#ffffff';
+    var ball = high ? '#ffe600' : '#facc15';
+    var pad = high ? '#ffffff' : '#fb923c';
+    var zone = high ? '#ffe600' : '#facc15';
+    var W = 360, H = 480;
+    ctx.fillStyle = court; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = line; ctx.lineWidth = 4; ctx.strokeRect(8, 8, W - 16, H - 16);
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(180, 12); ctx.lineTo(180, H - 12); ctx.stroke();
+    ctx.setLineDash([10, 8]); ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(120, 14); ctx.lineTo(120, H - 14); ctx.moveTo(240, 14); ctx.lineTo(240, H - 14); ctx.stroke();
+    ctx.setLineDash([]);
+    // 球網
+    ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(4, 240); ctx.lineTo(W - 4, 240); ctx.stroke();
+    // 方位標示
+    ctx.fillStyle = line; ctx.font = 'bold 22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ['左', '中', '右'].forEach(function (t, i) { ctx.fillText(t, laneX(i), 262); });
+    // 擊球區
+    var zy = 392, zh = 64;
+    if (S.sweet) {
+      ctx.fillStyle = zone; ctx.globalAlpha = high ? 0.45 : 0.55;
+      ctx.fillRect(14, zy, W - 28, zh); ctx.globalAlpha = 1;
+      ctx.strokeStyle = zone; ctx.lineWidth = 6; ctx.strokeRect(14, zy, W - 28, zh);
+      ctx.fillStyle = high ? '#000000' : '#0c4a6e';
+    } else {
+      ctx.strokeStyle = line; ctx.lineWidth = 2; ctx.setLineDash([6, 6]); ctx.strokeRect(14, zy, W - 28, zh); ctx.setLineDash([]);
+      ctx.fillStyle = line;
+    }
+    ctx.font = 'bold 20px sans-serif'; ctx.fillText('擊球區', 180, zy + zh / 2);
+    // 球拍
+    ctx.fillStyle = pad;
+    ctx.fillRect(laneX(S.aiPaddle) - 42, 22, 84, 16);
+    ctx.fillRect(laneX(S.paddle) - 46, 458, 92, 16);
+    if (high) { ctx.strokeStyle = '#ffe600'; ctx.lineWidth = 3; ctx.strokeRect(laneX(S.paddle) - 46, 458, 92, 16); }
+    // 球與軌跡
+    if (S.state === 'flight' || S.state === 'window' || S.trail.length) {
+      S.trail.forEach(function (p, i) {
+        ctx.globalAlpha = 0.12 + 0.5 * (i / S.trail.length);
+        ctx.fillStyle = ball; ctx.beginPath(); ctx.arc(p.x, p.y, 5 + 5 * (i / S.trail.length), 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.globalAlpha = 1;
+    }
+    if (S.ball) {
+      ctx.save();
+      ctx.shadowColor = ball; ctx.shadowBlur = 18;
+      ctx.fillStyle = ball; ctx.beginPath(); ctx.arc(S.ball.x, S.ball.y, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      ctx.strokeStyle = high ? '#ffffff' : '#7c2d12'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(S.ball.x, S.ball.y, 13, 0, Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  /* ---------- 文字狀態 ---------- */
+  function say(msg, auto) {
+    S.lastMsg = msg;
+    var el = $('tt-status'); if (el) el.textContent = msg;
+    if (auto && window.TEDAI && window.TEDAI.autoSpeak) window.TEDAI.autoSpeak(msg);
+  }
+  function isDeuce() { return S.me >= 10 && S.ai >= 10; }
+  function serverFor(me, ai) {
+    var total = me + ai;
+    var idx = (me >= 10 && ai >= 10) ? (total - 20) : Math.floor(total / 2);
+    var first = S.firstServer;
+    var other = first === 'me' ? 'ai' : 'me';
+    return idx % 2 === 0 ? first : other;
+  }
+  function updateScore() {
+    S.server = serverFor(S.me, S.ai);
+    var t = '我方 ' + S.me + ' 分：電腦 ' + S.ai + ' 分｜目前連擊 ' + S.rally + ' 拍｜輪到' + (S.server === 'me' ? '我方' : '電腦') + '發球';
+    if (S.state === 'over') t = '我方 ' + S.me + ' 分：電腦 ' + S.ai + ' 分｜比賽結束｜最高連擊 ' + S.bestRally + ' 拍';
+    $('tt-score').textContent = t;
+  }
+  function matchWinner(me, ai) {
+    if (me >= 11 && me - ai >= 2) return 'me';
+    if (ai >= 11 && ai - me >= 2) return 'ai';
+    return null;
+  }
+
+  /* ---------- 流程 ---------- */
+  function now() { return performance.now(); }
+  function sp() { return SPEEDS[S.speed]; }
+  function startPoint() {
+    S.rally = S.rally || 0;
+    S.lane = Math.floor(Math.random() * 3);
+    S.fromLane = 1;
+    S.trail = []; S.sweet = false;
+    S.server = serverFor(S.me, S.ai);
+    if (S.server === 'me') {
+      // 我方發球：球先飛向電腦，電腦回擊後再飛回我方
+      S.dir = 'toAi';
+      S.aiPaddle = S.lane;
+    } else {
+      S.dir = 'toMe';
+    }
+    S.state = 'flight'; S.t0 = now(); S.bounced = false; S.chimed = false;
+    SFX.oppHit(PAN[S.dir === 'toMe' ? S.lane : 1]);
+    var who = S.server === 'me' ? '我方發球。' : '電腦發球。';
+    say(who + (isDeuce() ? '現在是平分，要連贏 2 分。' : ''), false);
+    updateScore();
+  }
+  function ballPos(p) {
+    // p: 0..1 進度
+    var y, x;
+    if (S.dir === 'toMe') { y = 40 + p * 385; x = laneX(S.fromLane) + (laneX(S.lane) - laneX(S.fromLane)) * Math.min(1, p * 1.4); }
+    else { y = 425 - p * 385; x = laneX(S.fromLane) + (laneX(S.lane) - laneX(S.fromLane)) * Math.min(1, p * 1.4); }
+    return { x: x, y: y };
+  }
+  function pointTo(winner, reason) {
+    S.sweet = false; S.trail = [];
+    if (winner === 'me') { S.me++; SFX.won(); }
+    else { S.ai++; S.rally = 0; SFX.lost(); }
+    var w = matchWinner(S.me, S.ai);
+    var msg = reason + (winner === 'me' ? '我方得分。' : '電腦得分。');
+    if (w) {
+      S.state = 'over'; S.ball = null;
+      updateScore();
+      var end = msg + (w === 'me' ? '比賽結束，我方贏了！' : '比賽結束，電腦贏了。') + '最後比數 ' + S.me + ' 比 ' + S.ai + '，最高連擊 ' + S.bestRally + ' 拍。按「開始比賽」可以再玩一場。';
+      if (w === 'me') SFX.matchWon(); else SFX.matchLost();
+      say(end, true);
+      recordMatch(w === 'me');
+      $('tt-start').textContent = '重新開局';
+      return;
+    }
+    updateScore();
+    say(msg + '比數 ' + S.me + ' 比 ' + S.ai + '。', true);
+    S.state = 'gap'; S.gapAt = now(); S.ball = null;
+  }
+  function recordMatch(won) {
+    try {
+      if (window.TEDAI && window.TEDAI.recordTT) window.TEDAI.recordTT(won, S.bestRally);
+    } catch (e) {}
+  }
+  function aiReturns() {
+    if (Math.random() < sp().aiMiss) {
+      S.ball = null;
+      pointTo('me', '電腦沒接到球！');
+      return;
+    }
+    SFX.oppHit(PAN[S.lane]);
+    S.fromLane = S.lane;
+    S.lane = Math.floor(Math.random() * 3);
+    S.aiPaddle = S.fromLane;
+    S.dir = 'toMe'; S.state = 'flight'; S.t0 = now(); S.bounced = false; S.chimed = false; S.trail = [];
+  }
+  function tick() {
+    if (!S.paused && S.state !== 'idle' && S.state !== 'over') {
+      var t = now();
+      if (S.state === 'gap') {
+        if (t - S.gapAt > 1400) startPoint();
+      } else if (S.state === 'flight') {
+        var p = (t - S.t0) / sp().flight;
+        if (S.dir === 'toMe') {
+          if (!S.bounced && p >= 0.55) { S.bounced = true; SFX.bounceMe(PAN[S.lane]); }
+          if (p >= 0.72) {
+            S.state = 'window'; S.winAt = S.t0 + sp().flight * 0.72; S.sweet = true;
+            if (S.mode === 'one') S.paddle = S.lane;
+            SFX.ready(PAN[S.lane]);
+          }
+        } else {
+          if (!S.bounced && p >= 0.55) { S.bounced = true; SFX.bounceOpp(PAN[S.lane]); }
+          if (p >= 1) { S.ball = ballPos(1); aiReturns(); }
+        }
+        if (S.state === 'flight') {
+          S.ball = ballPos(Math.min(1, p));
+          S.trail.push(S.ball); if (S.trail.length > 8) S.trail.shift();
+        }
+      }
+      if (S.state === 'window') {
+        var q = (t - S.winAt) / sp().win;
+        S.ball = { x: laneX(S.lane), y: 385 + Math.min(1.15, q) * 60 };
+        if (q > 1) { S.ball = null; pointTo('ai', '太晚了，沒揮到球。'); }
+      }
+    }
+    if (!panel.hidden) draw();
+    requestAnimationFrame(tick);
+  }
+
+  function swing(lane) {
+    if (S.state === 'idle' || S.state === 'over') { say('請先按「開始比賽」。', true); return; }
+    if (S.paused) { say('目前暫停中，請先按「繼續」。', true); return; }
+    if (S.mode === 'three' && lane !== null && lane !== undefined) S.paddle = lane;
+    if (S.mode === 'one') S.paddle = (S.dir === 'toMe') ? S.lane : S.paddle;
+    S.flash = now();
+    if (S.state === 'gap') return;
+    if (S.state === 'flight') {
+      if (S.dir === 'toAi') { say('球還在電腦那邊，等球飛回來再揮拍。', false); return; }
+      S.ball = null; pointTo('ai', '太早揮拍了。'); return;
+    }
+    if (S.state === 'window') {
+      var useLane = S.mode === 'one' ? S.lane : lane;
+      if (useLane !== S.lane) { S.ball = null; pointTo('ai', '方位不對，球在' + LANES[S.lane] + '。'); return; }
+      var mid = sp().win * 0.5;
+      var perfect = Math.abs((now() - S.winAt) - mid) <= sp().perfect;
+      if (perfect) SFX.smash(PAN[S.lane]); else SFX.ret(PAN[S.lane]);
+      S.rally++; if (S.rally > S.bestRally) S.bestRally = S.rally;
+      S.sweet = false;
+      S.fromLane = S.lane;
+      S.lane = Math.floor(Math.random() * 3);
+      S.dir = 'toAi'; S.state = 'flight'; S.t0 = now(); S.bounced = false; S.trail = [];
+      updateScore();
+      say((perfect ? '完美扣殺！' : '回擊成功！') + '連擊 ' + S.rally + ' 拍。', false);
+    }
+  }
+
+  function startMatch() {
+    S.me = 0; S.ai = 0; S.rally = 0; S.bestRally = 0;
+    S.firstServer = 'me'; S.paused = false;
+    $('tt-pause').textContent = '暫停'; $('tt-pause').setAttribute('aria-pressed', 'false');
+    $('tt-start').textContent = '重新開局';
+    S.state = 'gap'; S.gapAt = now() - 600; S.ball = null;
+    say('比賽開始！先拿到 11 分，而且要贏 2 分以上。', true);
+    updateScore();
+  }
+  function togglePause() {
+    if (S.state === 'idle' || S.state === 'over') { say('目前沒有進行中的比賽。', true); return; }
+    var b = $('tt-pause');
+    if (!S.paused) {
+      S.paused = true; S.pauseAt = now();
+      b.textContent = '繼續'; b.setAttribute('aria-pressed', 'true');
+      say('已暫停。', true);
+    } else {
+      var d = now() - S.pauseAt;
+      S.t0 += d; if (S.winAt) S.winAt += d; S.gapAt += d;
+      S.paused = false;
+      b.textContent = '暫停'; b.setAttribute('aria-pressed', 'false');
+      say('繼續比賽。', true);
+    }
+  }
+  function listen() {
+    try { ac(); } catch (e) {}
+    SFX.bounceMe(PAN[0]); SFX.ready(PAN[0]);
+    setTimeout(function () { SFX.bounceMe(PAN[1]); SFX.ready(PAN[1]); }, 900);
+    setTimeout(function () { SFX.bounceMe(PAN[2]); SFX.ready(PAN[2]); }, 1800);
+    say('依序播放左邊、中間、右邊的聲音。左邊在左耳，中間在兩耳中間，右邊在右耳。', true);
+  }
+  function applyMode() {
+    $('tt-hits-three').hidden = S.mode !== 'three';
+    $('tt-hits-one').hidden = S.mode !== 'one';
+    Array.prototype.forEach.call(document.querySelectorAll('.tt-mode'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-mode') === S.mode ? 'true' : 'false'); });
+    Array.prototype.forEach.call(document.querySelectorAll('.tt-speed'), function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-speed') === S.speed ? 'true' : 'false'); });
+  }
+
+  $('tt-hit-left').addEventListener('click', function () { swing(0); });
+  $('tt-hit-mid').addEventListener('click', function () { swing(1); });
+  $('tt-hit-right').addEventListener('click', function () { swing(2); });
+  $('tt-hit-one').addEventListener('click', function () { swing(null); });
+  $('tt-start').addEventListener('click', function () { try { ac(); } catch (e) {} startMatch(); });
+  $('tt-pause').addEventListener('click', togglePause);
+  $('tt-listen').addEventListener('click', listen);
+  Array.prototype.forEach.call(document.querySelectorAll('.tt-speed'), function (b) {
+    b.addEventListener('click', function () {
+      S.speed = b.getAttribute('data-speed');
+      try { localStorage.setItem('tedai.tt.speed', S.speed); } catch (e) {}
+      applyMode();
+      say('球速改成' + b.textContent + '。下一球開始生效。', true);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.tt-mode'), function (b) {
+    b.addEventListener('click', function () {
+      S.mode = b.getAttribute('data-mode');
+      try { localStorage.setItem('tedai.tt.mode', S.mode); } catch (e) {}
+      applyMode();
+      say('操作方式改成' + b.textContent + '。', true);
+    });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (panel.hidden || e.altKey || e.ctrlKey || e.metaKey) return;
+    var tg = e.target, tag = tg && tg.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    var k = e.key, lane = null, hit = false;
+    if (S.mode === 'three') {
+      if (k === 'ArrowLeft' || k === 'a' || k === 'A') { lane = 0; hit = true; }
+      else if (k === 'ArrowDown' || k === 's' || k === 'S') { lane = 1; hit = true; }
+      else if (k === 'ArrowRight' || k === 'd' || k === 'D') { lane = 2; hit = true; }
+    } else if ((k === ' ' || k === 'Spacebar' || k === 'Enter') && tag !== 'BUTTON' && tag !== 'SUMMARY' && tag !== 'A') {
+      hit = true;
+    }
+    if (hit) { e.preventDefault(); swing(lane); }
+  });
+  // 離開桌球分頁時自動暫停
+  var tabTT = $('tab-tt');
+  Array.prototype.forEach.call(document.querySelectorAll('[role="tablist"] > [role="tab"]'), function (t) {
+    t.addEventListener('click', function () {
+      if (t !== tabTT && !S.paused && S.state !== 'idle' && S.state !== 'over') togglePause();
+    });
+  });
+
+  applyMode();
+  updateScore();
+  requestAnimationFrame(tick);
+
+  window.__TT = {
+    S: S,
+    serverFor: serverFor,
+    matchWinner: matchWinner,
+    swing: swing,
+    // 測試用：直接把球放到我方擊球區
+    forceWindow: function (lane) { S.paused = false; S.dir = 'toMe'; S.lane = lane; S.state = 'window'; S.winAt = now() - sp().win * 0.5; S.sweet = true; },
+    forceAiMiss: function () { pointTo('me', '電腦沒接到球！'); },
+    setScore: function (me, ai) { S.me = me; S.ai = ai; updateScore(); }
+  };
 })();
 </script>
 

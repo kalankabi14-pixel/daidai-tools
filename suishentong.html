@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆隨身通 v1.3</title>
+<title>呆呆隨身通 v1.4</title>
 <style>
 /* ===== 一般版 ===== */
 :root {
@@ -330,6 +330,7 @@ html[data-theme="contrast"] a { color: #ffe600; }
 
   <button type="button" id="btn-me-speak" class="big-btn primary" aria-pressed="false">我講中文（翻給對方聽）</button>
   <button type="button" id="btn-them-speak" class="big-btn primary" aria-pressed="false">對方講外語（翻給我聽）</button>
+  <p id="them-speak-hint" class="note">按一下，聽到「嗶」聲讓對方講外語，講完再按一下「停止並翻譯」。</p>
   <div id="interp-result" class="interp-result" role="region" aria-labelledby="interp-result-h">
     <h3 id="interp-result-h">翻譯結果</h3>
     <p id="interp-src" class="note" hidden></p>
@@ -1242,13 +1243,12 @@ var QUICK = [
     }
   }
 
-  /* ---------- 對方講外語：直接錄音，交給 Gemini 聽懂並翻成中文 ---------- */
+  /* ---------- 對方講外語：直接錄音，交給 Gemini 聽懂並翻成中文（v1.4：手動開始／停止） ---------- */
   var audioSess = null;
-  var AUDIO_START_DELAY = 250;   // 等按鈕文字更新、旁白說完再開始錄
-  var AUDIO_SILENCE_MS = 2500;   // 對方說完停 2.5 秒就自動送出
-  var AUDIO_MAX_MS = 20000;      // 最多錄 20 秒
-  var AUDIO_MIN_MS = 400;        // 錄不到 0.4 秒當作沒錄到
-  var AUDIO_RMS = 0.02;
+  var AUDIO_START_DELAY = 800;   // 等按鈕文字更新、旁白唸完再開始錄
+  var AUDIO_BEEP_LEAD = 120;     // 開始錄音前 120 毫秒先「嗶」一聲（嗶 90 毫秒），嗶聲不會錄進去
+  var AUDIO_MAX_MS = 30000;      // 最多錄 30 秒（安全上限）
+  var AUDIO_MIN_MS = 350;        // 錄不到 0.35 秒當作沒錄到
   function canRecordAudio() {
     try { return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && typeof MediaRecorder === 'function'); } catch (e) { return false; }
   }
@@ -1273,11 +1273,51 @@ var QUICK = [
       } catch (e) { reject(new Error('錄音讀取失敗，請再試一次。')); }
     });
   }
+  /* 提示音：在按下按鈕的當下先準備好 AudioContext（手機瀏覽器要在點擊當下才能出聲），不支援就安靜略過 */
+  var toneCtx = null;
+  function unlockTone() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (typeof AC !== 'function') return;
+      if (!toneCtx || toneCtx.state === 'closed') toneCtx = new AC();
+      if (toneCtx.state === 'suspended' && typeof toneCtx.resume === 'function') { var p = toneCtx.resume(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) { toneCtx = null; }
+  }
+  function playTone(freq, ms) {
+    try {
+      if (!toneCtx) unlockTone();
+      if (!toneCtx) return;
+      var ctx = toneCtx;
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      var t0 = ctx.currentTime;
+      var dur = ms / 1000;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t0);
+      gain.gain.setValueAtTime(0.0001, t0);
+      gain.gain.exponentialRampToValueAtTime(0.6, t0 + 0.008);
+      gain.gain.setValueAtTime(0.6, t0 + Math.max(0.01, dur - 0.015));
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(t0);
+      osc.stop(t0 + dur + 0.01);
+    } catch (e) { /* 不能出聲就略過 */ }
+  }
+  async function openMic() {
+    try {
+      return await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+      var nm = e && e.name;
+      if (nm === 'OverconstrainedError' || nm === 'TypeError' || nm === 'ConstraintNotSatisfiedError') {
+        return await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
+      throw e;
+    }
+  }
   function releaseAudio(sess) {
     if (!sess) return;
-    clearTimeout(sess.startTimer); clearTimeout(sess.maxTimer); clearInterval(sess.meter);
+    clearTimeout(sess.startTimer); clearTimeout(sess.beepTimer); clearTimeout(sess.maxTimer);
     try { if (sess.stream) sess.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* 忽略 */ }
-    try { if (sess.actx && sess.actx.state !== 'closed') sess.actx.close(); } catch (e) { /* 忽略 */ }
     sess.stream = null;
   }
   function resetAudioBtn() {
@@ -1292,44 +1332,46 @@ var QUICK = [
     audioSess = null;
     sess.send = !!send;
     resetAudioBtn();
+    var wasRecording = !!(sess.recorder && sess.recorder.state !== 'inactive');
     if (sess.recorder && sess.recorder.state !== 'inactive') {
-      try { sess.recorder.stop(); return; } catch (e) { /* 往下收尾 */ }
+      try { sess.recorder.stop(); } catch (e) { finishAudio(sess, null); }
+    } else {
+      finishAudio(sess, null);
     }
-    finishAudio(sess, null);
+    if (send && wasRecording) playTone(520, 90);   // 低一點的「嘟」：錄音已停止，開始翻譯
   }
-  function startMeter(sess) {
+  function beginRecording(sess) {
+    var statusEl = $('interp-listen-status');
+    var stream = sess.stream;
+    var btn = $('btn-them-speak');
     try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      if (typeof AC !== 'function' || !sess.stream) return;
-      var actx = new AC();
-      sess.actx = actx;
-      try { if (actx.state === 'suspended' && actx.resume) actx.resume(); } catch (e) { /* 忽略 */ }
-      var src = actx.createMediaStreamSource(sess.stream);
-      var an = actx.createAnalyser();
-      an.fftSize = 2048;
-      src.connect(an);
-      var buf = new Float32Array(an.fftSize);
-      var spoke = false, quietAt = 0;
-      sess.meter = setInterval(function () {
-        if (audioSess !== sess || sess.stopping) return;
-        var sum = 0;
-        try {
-          an.getFloatTimeDomainData(buf);
-          for (var i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
-        } catch (e) { return; }
-        var rms = Math.sqrt(sum / buf.length);
-        if (rms > AUDIO_RMS) { spoke = true; quietAt = 0; }
-        else if (spoke) {
-          if (!quietAt) quietAt = Date.now();
-          else if (Date.now() - quietAt >= AUDIO_SILENCE_MS) stopAudioRecord(true);
-        }
-      }, 100);
-    } catch (e) { /* 不能偵測音量時，靠再按一次或 20 秒上限結束 */ }
+      var mime = pickAudioMime();
+      var mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+      sess.recorder = mr;
+      mr.ondataavailable = function (ev) { if (ev && ev.data && ev.data.size) sess.chunks.push(ev.data); };
+      mr.onstop = function () {
+        var type = mr.mimeType || mime || (sess.chunks[0] && sess.chunks[0].type) || '';
+        var blob = null;
+        try { blob = new Blob(sess.chunks, { type: type }); } catch (e) { blob = null; }
+        finishAudio(sess, blob);
+      };
+      mr.onerror = function () { sess.send = false; try { mr.stop(); } catch (e) { finishAudio(sess, null); } statusEl.textContent = '錄音失敗，請再按一次重錄。'; announce(statusEl.textContent); };
+      mr.start(250);   // 每 250 毫秒交出一段，三星 Chrome 與 iPhone Safari 停止前才會確實交出錄音
+      sess.startedAt = Date.now();
+      recBusy = true;
+      statusEl.textContent = '錄音中，對方講完請按「停止並翻譯」。';
+      // 開始錄音時不播報，避免手機旁白的聲音被錄進去
+      sess.maxTimer = setTimeout(function () { if (audioSess === sess) stopAudioRecord(true); }, AUDIO_MAX_MS);
+    } catch (e) {
+      audioSess = null; releaseAudio(sess); resetAudioBtn(); recBusy = false;
+      listen(LANG_CODE[partner], btn, '對方講外語（翻給我聽）', statusEl, function (t) { statusEl.textContent = '聽到：' + t; translate('them', t); }, '聆聽中，請對方說' + LANG_NAME[partner] + '。說完會自動翻譯。');
+    }
   }
   async function themAudio() {
     var btn = $('btn-them-speak');
     var statusEl = $('interp-listen-status');
     unlockSpeechSynthesis();
+    unlockTone();   // 在點擊當下準備提示音
     if (audioSess) { stopAudioRecord(true); return; }   // 再按一次：停止並送出
     if (needKey(statusEl)) return;
     if (activeRec) {
@@ -1341,12 +1383,12 @@ var QUICK = [
     stopSpeak();
     var sess = { chunks: [], startedAt: 0, stopping: false, send: false, stream: null, recorder: null, to: partner };
     audioSess = sess;
-    btn.textContent = '錄音中，說完點我停止'; btn.setAttribute('aria-pressed', 'true');
-    statusEl.textContent = '錄音中，請對方說' + LANG_NAME[partner] + '。說完停一下會自動翻譯，或再按一次停止。';
+    btn.textContent = '停止並翻譯'; btn.setAttribute('aria-pressed', 'true');
+    statusEl.textContent = '準備錄音…';
     // 開始錄音時不播報，避免手機旁白的聲音被錄進去
     var stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await openMic();
     } catch (e) {
       if (audioSess !== sess) { try { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e2) { /* 忽略 */ } return; }
       audioSess = null; releaseAudio(sess); resetAudioBtn();
@@ -1357,29 +1399,13 @@ var QUICK = [
     }
     if (audioSess !== sess || sess.stopping) { try { stream.getTracks().forEach(function (t) { t.stop(); }); } catch (e) { /* 忽略 */ } return; }
     sess.stream = stream;
+    sess.beepTimer = setTimeout(function () {
+      if (audioSess !== sess || sess.stopping) return;
+      playTone(880, 90);   // 「嗶」＝可以開始講了
+    }, Math.max(0, AUDIO_START_DELAY - AUDIO_BEEP_LEAD));
     sess.startTimer = setTimeout(function () {
       if (audioSess !== sess || sess.stopping) return;
-      try {
-        var mime = pickAudioMime();
-        var mr = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
-        sess.recorder = mr;
-        mr.ondataavailable = function (ev) { if (ev && ev.data && ev.data.size) sess.chunks.push(ev.data); };
-        mr.onstop = function () {
-          var type = mr.mimeType || mime || (sess.chunks[0] && sess.chunks[0].type) || '';
-          var blob = null;
-          try { blob = new Blob(sess.chunks, { type: type }); } catch (e) { blob = null; }
-          finishAudio(sess, blob);
-        };
-        mr.onerror = function () { sess.send = false; try { mr.stop(); } catch (e) { finishAudio(sess, null); } statusEl.textContent = '錄音失敗，請再按一次重錄。'; announce(statusEl.textContent); };
-        mr.start();
-        sess.startedAt = Date.now();
-        recBusy = true;
-        startMeter(sess);
-        sess.maxTimer = setTimeout(function () { if (audioSess === sess) stopAudioRecord(true); }, AUDIO_MAX_MS);
-      } catch (e) {
-        audioSess = null; releaseAudio(sess); resetAudioBtn(); recBusy = false;
-        listen(LANG_CODE[partner], btn, '對方講外語（翻給我聽）', statusEl, function (t) { statusEl.textContent = '聽到：' + t; translate('them', t); }, '聆聽中，請對方說' + LANG_NAME[partner] + '。說完會自動翻譯。');
-      }
+      beginRecording(sess);
     }, AUDIO_START_DELAY);
   }
   function finishAudio(sess, blob) {
@@ -1405,8 +1431,8 @@ var QUICK = [
     try {
       var b64 = await blobToBase64(blob);
       var mime = cleanAudioMime(blob.type);
-      var prompt = '你是專業口譯員。請聽這段錄音，聽懂對方說的外語（主要是' + LANG_NAME[to] + '，如果對方說別的外語也照樣聽懂），再翻成台灣人聽得懂的白話繁體中文。只輸出 JSON：{"heard":"對方原文（沒聽到有效說話就填空白）","translation":"台灣人聽得懂的白話繁體中文翻譯（沒聽到就填空白）"}，不要其他文字。';
-      var j = await geminiGenerate({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: b64 } }, { text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
+      var prompt = '你是專業口譯員。請仔細聽這段錄音，聽清楚裡面真人說的外語（主要是' + LANG_NAME[to] + '，如果對方說的是別的外語，也照樣聽懂）。錄音最開頭或最結尾如果混進手機螢幕報讀軟體（TalkBack、VoiceOver）很短的中文系統提示，例如「錄音中」「停止」「翻譯」「停止並翻譯」，請忽略，不要當成對方說的話。請把對方說的外語一字不漏、忠實地寫在 "heard"，並準確翻成台灣人聽得懂的白話繁體中文寫在 "translation"。對方可能只說短短幾個字或詞（例如日文單字、地名、餐點、問候語），也可能帶有一點口音，請仔細辨識語音音節，還原最合理的外語原文並忠實翻成台灣白話繁體中文；若真的只有雜音或靜音才填空白。絕對不要自己編造、猜測或補上對方沒有說的句子。如果沒有清楚聽到外語（只有雜音或安靜），請回傳空字串 {"heard":"","translation":""}。只輸出 JSON：{"heard":"對方說的外語原文","translation":"台灣人聽得懂的白話繁體中文翻譯"}，不要其他文字。';
+      var j = await geminiGenerate({ contents: [{ role: 'user', parts: [{ inlineData: { mimeType: mime, data: b64 } }, { text: prompt }] }], generationConfig: { temperature: 0.0, responseMimeType: 'application/json' } }, ORDER_AUDIO);
       var raw = responseText(j);
       var o = parseJsonLoose(raw);
       var heard = o && typeof o.heard === 'string' ? o.heard.trim() : '';
@@ -1431,8 +1457,10 @@ var QUICK = [
         addLog(lastInterp);
       }
     } catch (e) {
-      $('interp-status').textContent = (e && e.message) || '翻譯失敗，請再試一次。';
-      announce($('interp-status').textContent);
+      var errMsg = (e && e.message) || '翻譯失敗，請再試一次。';
+      $('interp-status').textContent = errMsg;
+      statusEl.textContent = errMsg;   // 不讓上面一直停在「翻譯中…」
+      announce(errMsg);
     }
     interpBusy = false;
   }
@@ -1662,6 +1690,7 @@ var QUICK = [
   var GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta/models';
   var ORDER_SAVE = ['gemini-3.5-flash-lite', 'gemini-3.6-flash', 'gemini-3.8-flash'];
   var ORDER_QUALITY = ['gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite'];
+  var ORDER_AUDIO = ['gemini-3.6-flash', 'gemini-3.8-flash', 'gemini-3.5-flash-lite'];   // v1.4 對方講外語：先用比較強的模型聽錄音，lite 當備援
   function getKey() {
     var shared = (lsGet('daidai_shared_gemini_key', '') || '').trim();
     if (shared) return shared;
@@ -1692,10 +1721,10 @@ var QUICK = [
   }
   var lastModelUsed = '';
   var modelLog = [];
-  async function geminiGenerate(body) {
+  async function geminiGenerate(body, customModels) {
     var key = getKey();
     if (!key) throw new Error('還沒放 Gemini 金鑰，請到「課程與設定」放金鑰。');
-    var chain = modelChain();
+    var chain = (customModels && customModels.length) ? customModels.slice() : modelChain();
     var lastStatus = 0;
     for (var i = 0; i < chain.length; i++) {
       var model = chain[i];
