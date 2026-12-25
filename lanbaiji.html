@@ -8,7 +8,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612252150";
+  var V = "202612252200";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -444,6 +444,13 @@ legend { font-weight: 800; padding: 0 6px; }
   html[data-theme="contrast"] .cat-btn.is-current,
   html[data-theme="contrast"] .game-pick[aria-pressed="true"] { background: #ffe600; color: #000000; border-color: #ffe600; font-weight: 700; }
   html[data-theme="contrast"] .cat-btn:focus-visible, html[data-theme="contrast"] .game-pick:focus-visible { outline: 4px solid #ffe600; outline-offset: 2px; }
+  /* 最下面的版本與更新日期備註 */
+  .site-version-stamp {
+    display: block; margin: 20px auto 4px; padding: 0; border: 0; background: transparent;
+    max-width: 100%; text-align: center; font-size: 1rem; line-height: 1.6;
+    font-weight: 700; color: #ffffff; overflow-wrap: anywhere;
+  }
+  html[data-theme="normal"] .site-version-stamp { color: #075985; font-weight: 700; }
 </style>
 <link rel="manifest" href="./manifest.json">
 <link rel="apple-touch-icon" href="./icon-192.png">
@@ -5779,6 +5786,17 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   current = null;
   markCurrent();
   showHint(true);
+})();
+</script>
+<p id="site-version-stamp" class="site-version-stamp">特呆藍白機 v1.2｜最後更新：2026/12/25 22:00</p>
+<script>
+/* 最下面的版本備註：依 window.__SITE_VER 自動顯示日期時間 */
+(function () {
+  var el = document.getElementById('site-version-stamp');
+  var v = String(window.__SITE_VER || '');
+  if (!el || !/^\d{12}$/.test(v)) return;
+  var name = String(el.textContent || '').split('｜')[0];
+  el.textContent = name + '｜最後更新：' + v.slice(0, 4) + '/' + v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12);
 })();
 </script>
 </body>
