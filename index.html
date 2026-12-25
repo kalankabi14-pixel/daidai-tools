@@ -201,12 +201,12 @@ section.shared-box > h2 { margin-top: 0; }
 
 
   <div class="tablist" role="tablist" aria-label="百寶袋分類">
-    <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="true" tabindex="0">實用工具</button>
-    <button type="button" role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false" tabindex="-1">休閒遊戲</button>
-    <button type="button" role="tab" id="tab-settings" aria-controls="shared-settings" aria-selected="false" tabindex="-1">共用設定</button>
+    <button type="button" role="tab" id="tab-tools" aria-controls="panel-tools" aria-selected="false" aria-expanded="false" tabindex="0">實用工具</button>
+    <button type="button" role="tab" id="tab-games" aria-controls="panel-games" aria-selected="false" aria-expanded="false" tabindex="-1">休閒遊戲</button>
+    <button type="button" role="tab" id="tab-settings" aria-controls="shared-settings" aria-selected="false" aria-expanded="false" tabindex="-1">共用設定</button>
   </div>
 
-  <section role="tabpanel" id="panel-tools" aria-labelledby="tab-tools">
+  <section role="tabpanel" id="panel-tools" aria-labelledby="tab-tools" hidden>
     <nav aria-label="實用工具清單">
       <ul class="tool-list">
         <li class="tool-item">
@@ -432,16 +432,26 @@ section.shared-box > h2 { margin-top: 0; }
       tabs.forEach(function (t) {
         var on = t === tab;
         t.setAttribute('aria-selected', on ? 'true' : 'false');
-        t.setAttribute('tabindex', on ? '0' : '-1');
+        t.setAttribute('aria-expanded', on ? 'true' : 'false');
         var p = document.getElementById(t.getAttribute('aria-controls'));
         if (p) { if (on) p.removeAttribute('hidden'); else p.setAttribute('hidden', ''); }
       });
     }
+    function focusTab(tab) {
+      tabs.forEach(function (t) { t.setAttribute('tabindex', t === tab ? '0' : '-1'); });
+    }
+    function anyOpen() {
+      return tabs.some(function (t) { return t.getAttribute('aria-selected') === 'true'; });
+    }
     function openFromHash() {
-      if (location.hash === '#shared-settings') selectTab(document.getElementById('tab-settings'));
+      if (location.hash === '#shared-settings') { var st = document.getElementById('tab-settings'); selectTab(st); focusTab(st); }
     }
     tabs.forEach(function (t, idx) {
-      t.addEventListener('click', function () { selectTab(t); });
+      t.addEventListener('click', function () {
+        focusTab(t);
+        if (t.getAttribute('aria-selected') === 'true') selectTab(null);
+        else selectTab(t);
+      });
       t.addEventListener('keydown', function (e) {
         var n = null;
         if (e.key === 'ArrowRight' || e.key === 'Right') n = (idx + 1) % tabs.length;
@@ -450,7 +460,8 @@ section.shared-box > h2 { margin-top: 0; }
         else if (e.key === 'End') n = tabs.length - 1;
         if (n === null) return;
         e.preventDefault();
-        selectTab(tabs[n]);
+        focusTab(tabs[n]);
+        if (anyOpen()) selectTab(tabs[n]);
         tabs[n].focus();
       });
     });
