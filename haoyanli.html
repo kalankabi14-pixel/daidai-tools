@@ -1,4 +1,12 @@
 <!DOCTYPE html>
+<!-- ===== 給接手 AI 的必讀修改規則 =====
+1. 使用者（呆呆）為視障者，使用手機 TalkBack／VoiceOver 與電腦報讀軟體，所有文字與按鈕必須簡潔白話，勿加多餘廢話或術語。
+2. 不可縮小字體、按鈕或表格格子；維持高對比、焦點外框清楚、放大 200% 不跑版、重新渲染不亂跳焦點。
+3. 每次修改完檔案，必須將網頁最底部的版本號往上加一版（例如 v2.7 → v2.8）並更新最後更新時間（網頁也會自動抓檔案最後修改時間保底），切勿把版本文字移到頁面上方。
+4. 不可更動既有的後端連線網址（Apps Script / Firebase）或現有資料欄位格式，測試時一律使用模擬資料，不可寫入正式資料。
+5. 歷次改動請獨立記在「版本更新改善紀錄.txt」，不要與「使用說明.txt」混寫。
+完整規則請看同一資料夾的「給AI的修改規則.txt」。
+===== 給接手 AI 的必讀修改規則 結束 ===== -->
 <html lang="zh-Hant" data-theme="high" data-font-size="normal">
 <head>
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -8,7 +16,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612252215";
+  var V = "202612262120";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -40,7 +48,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>呆呆好眼力 v1.6</title>
+  <title>呆呆好眼力 v1.7</title>
   <!-- 呆呆無障礙網頁積木包 v1.0｜做新工具時複製這一份 -->
   <style>
 /* ============================================================
@@ -917,7 +925,7 @@ details.see-history > summary:focus, details.see-history > summary:focus-visible
           </details>
         </div>
         </details>
-        <p class="version-note">版本 v1.6（呆呆百寶袋整合版）</p>
+        <p class="version-note">版本 v1.7（呆呆百寶袋整合版）</p>
       </div>
     </div>
   </main>
@@ -5132,7 +5140,7 @@ var PdfText = (function () {
 
 
 <nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
-<p id="site-version-stamp" class="site-version-stamp">呆呆好眼力 v1.6｜最後更新：2026/12/25 22:15</p>
+<p id="site-version-stamp" class="site-version-stamp">呆呆好眼力 v1.7｜最後更新：2026/12/26 21:20</p>
 <script>
 /* 最下面的版本備註：依 window.__SITE_VER 自動顯示日期時間 */
 (function () {
@@ -5141,6 +5149,23 @@ var PdfText = (function () {
   if (!el || !/^\d{12}$/.test(v)) return;
   var name = String(el.textContent || '').split('｜')[0];
   el.textContent = name + '｜最後更新：' + v.slice(0, 4) + '/' + v.slice(4, 6) + '/' + v.slice(6, 8) + ' ' + v.slice(8, 10) + ':' + v.slice(10, 12);
+})();
+</script>
+<script>
+/* 最底部版本備註保底：自動讀取這個網頁檔案的最後修改時間；比畫面上顯示的時間新時，才換成檔案時間 */
+(function () {
+  try {
+    var el = document.getElementById('site-version-stamp');
+    if (!el) return;
+    var d = new Date(document.lastModified);
+    if (isNaN(d.getTime())) return;
+    function pad(n) { return (n < 10 ? '0' : '') + n; }
+    var fileTime = d.getFullYear() + '/' + pad(d.getMonth() + 1) + '/' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+    var text = String(el.textContent || '');
+    var m = text.match(/最後更新：\s*(\d{4}\/\d{2}\/\d{2} \d{2}:\d{2})/);
+    if (!m) return;
+    if (fileTime > m[1]) el.textContent = text.replace(m[0], '最後更新：' + fileTime);
+  } catch (e) {}
 })();
 </script>
 </body>
