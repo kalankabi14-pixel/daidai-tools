@@ -16,7 +16,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612271618";
+  var V = "202612272057";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -47,7 +47,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆題庫神機 v1.9</title>
+<title>呆呆題庫神機 v2.0</title>
 <style>
 /* ===== 一般版：柔和護眼淺色 ===== */
 :root {
@@ -2300,6 +2300,12 @@ var PdfText = (function () {
       excluded: cleanExcludedSafe(b.excluded)
     };
     if (b.pasted === true) bank.pasted = true;
+    if (Array.isArray(b.roundIds)) {
+      var roundValid = {};
+      qs.forEach(function (q) { roundValid[q.id] = true; });
+      bank.roundIds = b.roundIds.filter(function (id, i, a) { return typeof id === 'string' && roundValid[id] && a.indexOf(id) === i; });
+      bank.filter = 'all';
+    }
     if (Array.isArray(b.mixOrder)) {
       var ids = {};
       qs.forEach(function (q) { ids[q.id] = true; });
@@ -2676,6 +2682,62 @@ var PdfText = (function () {
     if (n <= 8) return 3;
     return Math.max(3, Math.round(n * 0.35));
   }
+  function compactTopicList(items, budget) {
+    var seen = {}, unique = [];
+    (items || []).forEach(function (item) {
+      var t = String(item || '').replace(/\s+/g, ' ').trim();
+      t = t.replace(/^(請問|根據講義內容|根據講義|依照講義)[，,：:]?/, '').trim();
+      var k = normStem(t);
+      if (k && !seen[k]) { seen[k] = true; unique.push(t); }
+    });
+    if (!unique.length) return [];
+    var count = Math.min(unique.length, Math.floor(budget / 18));
+    var per = Math.max(12, Math.min(36, Math.floor(budget / count) - 5));
+    var out = [];
+    for (var i = 0; i < count; i++) {
+      var idx = count === 1 ? unique.length - 1 : Math.round(i * (unique.length - 1) / (count - 1));
+      var chars = Array.from(unique[idx]);
+      out.push(chars.length > per ? chars.slice(0, per).join('') + '…' : unique[idx]);
+    }
+    return out;
+  }
+
+  // v2.0：只在本機比對，不另外呼叫 AI
+  function simNorm(s) {
+    return String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[\s\p{P}\p{S}]/gu, '');
+  }
+  function simBigrams(s) {
+    var a = Array.from(s), out = new Set();
+    if (a.length === 1) out.add(a[0]);
+    for (var i = 0; i < a.length - 1; i++) out.add(a[i] + a[i + 1]);
+    return out;
+  }
+  function simJaccard(a, b) {
+    if (!a.size || !b.size) return 0;
+    var n = 0;
+    a.forEach(function (x) { if (b.has(x)) n++; });
+    return n / (a.size + b.size - n);
+  }
+  function simInfo(q) {
+    var answer = '';
+    if (q.type === 'short') answer = simNorm(q.answerText);
+    else if (q.type !== 'tf') {
+      answer = (q.answer || []).map(function (k) { return simNorm(optionText(q, k)); }).filter(Boolean).sort().join('|');
+    }
+    var stem = simNorm(q.stem);
+    return { stem: stem, answer: answer, stemSet: simBigrams(stem), answerSet: simBigrams(answer), both: simBigrams(stem + answer) };
+  }
+  function tooSimilar(a, b) {
+    if (a.stem && a.stem === b.stem) return true;
+    var stem = simJaccard(a.stemSet, b.stemSet);
+    if (stem >= 0.60) return true;
+    var sameAnswer = !!a.answer && !!b.answer && (a.answer === b.answer ||
+      (a.answer.length >= 2 && b.answer.length >= 2 && simJaccard(a.answerSet, b.answerSet) >= 0.80));
+    if (sameAnswer && stem >= 0.45) return true;
+    if (sameAnswer && stem >= 0.30 && simJaccard(a.both, b.both) >= 0.60) return true;
+    return false;
+  }
+
   function buildPrompt(lecture, type, n, avoid, weak, excluded, focusMode) {
     var p = [];
     p.push('你是出題老師。請根據下面的講義內容，用繁體中文出 ' + n + ' 題測驗題。');
@@ -2713,8 +2775,9 @@ var PdfText = (function () {
       p.push('出題方向：一般考題。');
     }
     if (avoid && avoid.length) {
-      p.push('4. 下面這些題目已經出過，請避開相同的題目和相同的考點：');
-      avoid.slice(-300).forEach(function (s, i) { p.push('（' + (i + 1) + '）' + s); });
+      p.push('4. 下面是已經出過的重點（由舊題整理）：');
+      compactTopicList(avoid, 3200).forEach(function (s, i) { p.push('（' + (i + 1) + '）' + s); });
+      p.push('請優先從講義裡還沒考過的段落和重點出題，不要一直考同一個重點。不要重複舊題，也不要把舊題換幾個字或換句話說。這一組新題之間也要考不同的重點。如果講義裡已經沒有新的重點，就少出幾題，不要硬湊相似的題目。');
     }
     if (weak && weak.items.length) {
       var k = Math.min(weak.want, n);
@@ -2724,7 +2787,7 @@ var PdfText = (function () {
         if (q.explanation) line += '｜重點：' + q.explanation;
         p.push(line);
       });
-      p.push('請讓這 ' + n + ' 題中約 ' + k + ' 題，針對上面錯題的觀念，換個問法出類似的加強題，不可以照抄原題或只改幾個字。');
+      p.push('請讓這 ' + n + ' 題中約 ' + k + ' 題，針對上面錯題的觀念，從講義裡不同的角度出加強題，不可以照抄原題或只改幾個字。');
       p.push('其餘的題目從講義出新題。所有題目都要避開下面列出的已出過題目。');
       p.push('針對錯題出的加強題，請在該題 JSON 裡加上 "isWeakPointVariant": true；其他題目不用加或填 false。');
     }
@@ -2831,6 +2894,10 @@ var PdfText = (function () {
     var batches = Math.ceil(n / batchSize);
     var added = [];
     var dupSkipped = 0;
+    var similarSkipped = 0;
+    var refillUsed = 0;
+    var compared = mode === 'more' ? b.questions.map(simInfo) : [];
+    var rejectedStems = [];
     var errorMsg = '';
     // v1.1：再出一輪時，可順便針對錯題出類似加強題
     var weakItems = [];
@@ -2846,7 +2913,15 @@ var PdfText = (function () {
         say('gen-status', progress);
         var tries = 0;
         var gotNew = [];
-        while (tries < 2 && gotNew.length < want && !cancelGen) {
+        var batchDuplicates = 0;
+        while (gotNew.length < want && !cancelGen) {
+          if (tries > 0) {
+            if (batchDuplicates > 0) {
+              if (refillUsed >= 2) break;
+              refillUsed++;
+              say('gen-status', '有些題目太像，正在換其他重點補題…');
+            } else if (tries >= 2) break;
+          }
           tries++;
           var askN = Math.min(want - gotNew.length + (tries > 1 ? 2 : 0), 30);
           var weakArg = null;
@@ -2858,7 +2933,7 @@ var PdfText = (function () {
             if (weakArg.want <= 0 && weakGot < weakTotal) weakArg.want = Math.min(askN, weakTotal - weakGot);
           }
           var body = {
-            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, genType, askN, avoid, weakArg, excludedList, genFocus) }] }],
+            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, genType, askN, avoid, weakArg, excludedList, genFocus) + (rejectedStems.length ? '\n剛剛丟掉的相似題目，請不要再出，改從講義其他地方出題：\n' + compactTopicList(rejectedStems.slice(-10), 400).join('；') : '') }] }],
             generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 16384 }
           };
           var res = await geminiGenerate(body, function () {
@@ -2869,8 +2944,15 @@ var PdfText = (function () {
           qs.forEach(function (q) {
             var k = normStem(q.stem);
             if (k && excludedKeys[k]) { excludedSkipped++; return; }
-            if (!k || seen[k]) { dupSkipped++; return; }
+            if (!k || seen[k]) { dupSkipped++; batchDuplicates++; return; }
             if (gotNew.length >= want) return;
+            var info = simInfo(q);
+            if (compared.some(function (old) { return tooSimilar(info, old); })) {
+              dupSkipped++; similarSkipped++; batchDuplicates++;
+              rejectedStems.push(q.stem);
+              return;
+            }
+            compared.push(info);
             seen[k] = true;
             avoid.push(q.stem);
             if (!useWeak) delete q.isWeakPointVariant;
@@ -2881,6 +2963,7 @@ var PdfText = (function () {
         }
         added = added.concat(gotNew);
         if (!gotNew.length) break;
+        if (gotNew.length < want && batchDuplicates > 0 && refillUsed >= 2) break;
       }
     } catch (e) {
       errorMsg = (e && e.message) || '出題失敗，請稍後再試。';
@@ -2890,13 +2973,18 @@ var PdfText = (function () {
     $('btn-cancel-gen').hidden = true;
 
     if (!added.length) {
-      say('gen-status', errorMsg || (cancelGen ? '已停止出題。' : '這次沒有出到新題目，請再試一次，或換一份講義。'));
+      say('gen-status', errorMsg || (cancelGen ? '已停止出題。' : (dupSkipped ? '這份講義的重點大概都出過了，這次只出到 0 題。' : '這次沒有出到新題目，請再試一次，或換一份講義。')));
       return;
     }
     var now = new Date().toISOString();
     if (mode === 'more') {
       if (useWeak && added.length > 1) added = shuffleArr(added);
       target.questions = target.questions.concat(added);
+      target.roundIds = added.map(function (q) { return q.id; });
+      target.filter = 'all';
+      target.pos = added[0].id;
+      saveLastPractice(target, added[0]);
+      doneMoreShown = null;
       target.updatedAt = now;
       if (!target.lectureText) target.lectureText = lecture;
       target.lastCount = n;
@@ -2911,14 +2999,15 @@ var PdfText = (function () {
     lsSet(lastRoundKey(target), JSON.stringify({ count: n, type: genType, focus: genFocus }));
     var msg;
     if (mode === 'more') {
-      msg = '已加入 ' + added.length + ' 題，題庫「' + target.name + '」現在共 ' + target.questions.length + ' 題。';
+      msg = '這一輪出好了，共 ' + added.length + ' 題，已加入題庫「' + target.name + '」。';
       if (useWeak) {
         var wc = added.filter(function (q) { return q.isWeakPointVariant; }).length;
         msg += wc ? ('其中 ' + wc + ' 題是錯題加強，刷題時會標示「錯題加強」。') : '這次沒有標示錯題加強的題目。';
       }
     }
     else msg = '出好了，共 ' + added.length + ' 題，已存成題庫「' + target.name + '」。';
-    if (added.length < n && !cancelGen) msg += '（原本要 ' + n + ' 題' + (dupSkipped ? '，重複的已拿掉' : '') + '，可以按「再出一輪」補題。）';
+    if (added.length < n && !cancelGen && !errorMsg) msg += '這份講義的重點大概都出過了，這次只出到 ' + added.length + ' 題。';
+    else if (added.length < n && !cancelGen) msg += '（原本要 ' + n + ' 題' + (dupSkipped ? '，重複的已拿掉' : '') + '，可以按「再出一輪」補題。）';
     if (errorMsg) msg += '（中途發生問題：' + errorMsg + '）';
     if (cancelGen) msg += '（已停止）';
     say('gen-status', msg);
@@ -2998,8 +3087,8 @@ var PdfText = (function () {
     card.appendChild(box);
   }
 
-  function questionSpeech(q, num, order) {
-    var s = (num ? '第 ' + num + ' 題，' : '') + TYPES[q.type] + '。' + q.stem;
+  function questionSpeech(q, num, order, total) {
+    var s = (num ? '第 ' + num + ' 題，' + (total ? '共 ' + total + ' 題，' : '') : '') + TYPES[q.type] + '。' + q.stem;
     if (q.type !== 'short') {
       var os = (order && isShuffledType(q)) ? order : q.options;
       s += '。' + os.map(function (o, i) { return (q.type === 'tf' ? '' : ((order && isShuffledType(q)) ? letterAt(i) : o.key) + '，') + o.text; }).join('。');
@@ -3525,9 +3614,15 @@ var PdfText = (function () {
     if (q.isWeakPointVariant) top.appendChild(el('span', { class: 'q-tag weak-tag' }, '錯題加強'));
     card.appendChild(top);
     var stem = el('p', { class: 'q-stem', id: ctx.mode + '-stem' }, q.stem);
+    if (ctx.mode === 'quiz' && ctx.roundTotal) {
+      var roundText = '第 ' + ctx.num + ' 題，共 ' + ctx.roundTotal + ' 題';
+      card.setAttribute('role', 'group');
+      card.setAttribute('aria-label', roundText);
+      stem.setAttribute('aria-label', roundText + '。' + q.stem);
+    }
     card.appendChild(stem);
     var readBtn = el('button', { type: 'button', class: 'read-q' }, '唸題目');
-    readBtn.addEventListener('click', function () { speak(questionSpeech(q, ctx.num, order), true); });
+    readBtn.addEventListener('click', function () { speak(questionSpeech(q, ctx.num, order, ctx.roundTotal), true); });
     card.appendChild(readBtn);
 
     var picked = [];
@@ -3724,7 +3819,7 @@ var PdfText = (function () {
         if (ctx.onAnswered) ctx.onAnswered();
       });
     } else {
-      optBox = el('div', { class: 'options', role: 'group', 'aria-label': q.type === 'multi' ? '選項，可選多個' : '選項' });
+      optBox = el('div', { class: 'options', role: 'group', 'aria-label': (ctx.mode === 'quiz' && ctx.roundTotal ? '第 ' + ctx.num + ' 題，共 ' + ctx.roundTotal + ' 題，' : '') + (q.type === 'multi' ? '選項，可選多個' : '選項') });
       order.forEach(function (o, oi) {
         var b = el('button', { type: 'button', 'data-key': o.key, 'data-letter': q.type === 'tf' ? o.key : letterAt(oi) });
         var label = q.type === 'tf' ? o.text : (letterAt(oi) + '. ' + o.text);
@@ -3976,7 +4071,19 @@ var PdfText = (function () {
     if (changed) saveData();
   }
   function findQ(b, id) { for (var i = 0; i < b.questions.length; i++) if (b.questions[i].id === id) return { q: b.questions[i], i: i }; return null; }
+  function inRound(b) { return !!(b && Array.isArray(b.roundIds)); }
+  function roundNumber(b, q) {
+    return inRound(b) ? b.roundIds.indexOf(q.id) + 1 : b.questions.indexOf(q) + 1;
+  }
+  function roundLabel(b, q) {
+    return '第 ' + roundNumber(b, q) + ' 題，共 ' + b.roundIds.length + ' 題';
+  }
+  function practiceStats(b) {
+    if (!inRound(b)) return bankStats(b);
+    return bankStats({ questions: b.roundIds.map(function (id) { var x = findQ(b, id); return x ? x.q : null; }).filter(Boolean) });
+  }
   function quizList(b) {
+    if (inRound(b)) return b.roundIds.map(function (id) { return findQ(b, id); }).filter(Boolean);
     if (b.filter === 'mix') {
       ensureMix(b, false);
       return b.mixOrder.map(function (id) { return findQ(b, id); }).filter(Boolean);
@@ -4001,16 +4108,21 @@ var PdfText = (function () {
     $('mix-note').textContent = w ? ('這次混合 ' + b.mixOrder.length + ' 題，其中錯題 ' + w + ' 題。') : '目前還沒有錯題，先隨機出未作答的題目，答錯的會自動混進來。';
   }
   function updateQuizHead(b) {
-    var st = bankStats(b);
+    var st = practiceStats(b);
     $('quiz-bank-name').textContent = '題庫：' + b.name;
     var list = quizList(b);
     var pos = list.findIndex(function (x) { return x.q.id === curPosId(b); });
     var at = list.length ? ('第 ' + ((pos < 0 ? 0 : pos) + 1) + ' / ' + list.length + ' 題 · ') : '';
-    $('quiz-progress').textContent = at + '已完成 ' + st.done + ' 題 · 答對 ' + st.right + ' 題 · 共 ' + st.total + ' 題';
-    $('quiz-mastery').textContent = '已學會 ' + masteredCount(b) + '／' + st.total + ' 題';
+    if (inRound(b)) {
+      $('quiz-progress').textContent = '這一輪：' + (list.length ? roundLabel(b, list[pos < 0 ? 0 : pos].q) + ' · ' : '') + '已完成 ' + st.done + ' 題 · 答對 ' + st.right + ' 題';
+      $('quiz-mastery').textContent = '這一輪已學會 ' + list.filter(function (x) { return isMastered(x.q); }).length + '／' + st.total + ' 題';
+    } else {
+      $('quiz-progress').textContent = at + '已完成 ' + st.done + ' 題 · 答對 ' + st.right + ' 題 · 共 ' + st.total + ' 題';
+      $('quiz-mastery').textContent = '已學會 ' + masteredCount(b) + '／' + st.total + ' 題';
+    }
     $('filter-learn').setAttribute('aria-pressed', b.filter === 'learn' ? 'true' : 'false');
     $('filter-learn').textContent = '只看還沒學會（' + notLearnedCount(b) + '）';
-    $('filter-all').setAttribute('aria-pressed', (b.filter === 'todo' || b.filter === 'mix' || b.filter === 'star' || b.filter === 'learn') ? 'false' : 'true');
+    $('filter-all').setAttribute('aria-pressed', (inRound(b) || b.filter === 'todo' || b.filter === 'mix' || b.filter === 'star' || b.filter === 'learn') ? 'false' : 'true');
     $('filter-star').setAttribute('aria-pressed', b.filter === 'star' ? 'true' : 'false');
     $('filter-star').textContent = '只看收藏題（' + b.questions.filter(function (q) { return q.starred === true; }).length + '）';
     $('filter-todo').setAttribute('aria-pressed', b.filter === 'todo' ? 'true' : 'false');
@@ -4035,6 +4147,10 @@ var PdfText = (function () {
       $('quiz-card').innerHTML = '';
       $('quiz-done-msg').hidden = false;
       var st = bankStats(b);
+      if (inRound(b) && b.questions.length) {
+        $('quiz-done-msg').textContent = '全部題目都做完了！';
+        return;
+      }
       if (b.filter === 'learn' && b.questions.length && notLearnedCount(b) === 0) {
         $('quiz-done-msg').textContent = '太棒了，這本題庫的題目全部都已學會！';
         $('learn-done-box').hidden = false;
@@ -4067,7 +4183,8 @@ var PdfText = (function () {
     practiceShownId = item.q.id;
     if (!suppressLastSave) saveLastPractice(b, item.q);
     renderQuestionCard({
-      mode: 'quiz', bank: b, q: item.q, num: item.i + 1, container: $('quiz-card'),
+      mode: 'quiz', bank: b, q: item.q, num: inRound(b) ? pos + 1 : item.i + 1,
+      roundTotal: inRound(b) ? list.length : 0, container: $('quiz-card'),
       mix: b.filter === 'mix', seq: pos + 1,
       hasPrev: pos > 0,
       onAnswered: function () {
@@ -4087,14 +4204,14 @@ var PdfText = (function () {
         if (p2 >= 0 && p2 < l2.length - 1) { setPosId(b, l2[p2 + 1].q.id); saveData(); renderQuiz(); focusStem('quiz'); }
         else if (p2 < 0 && l2.length) { setPosId(b, l2[0].q.id); saveData(); renderQuiz(); focusStem('quiz'); }
         else {
-          var s = bankStats(b);
+          var s = practiceStats(b);
           announce(s.done >= s.total ? '這是最後一題，全部題目都做完了。' : '這是最後一題。');
           speak(s.done >= s.total ? '這是最後一題，全部題目都做完了。' : '這是最後一題。');
           updateDoneMore(true);
         }
       }
     });
-    if (speechOn && !item.q.rec.answered && currentTab === 'tab-quiz') speak(questionSpeech(item.q, item.i + 1, shownOrderOf($('quiz-card'))));
+    if (speechOn && !item.q.rec.answered && currentTab === 'tab-quiz') speak(questionSpeech(item.q, inRound(b) ? pos + 1 : item.i + 1, shownOrderOf($('quiz-card')), inRound(b) ? list.length : 0));
   }
   /* ---------- v1.9 做完題目後直接再出一輪 ---------- */
   var doneMoreBusy = false;
@@ -4105,11 +4222,12 @@ var PdfText = (function () {
     var b = currentBank();
     var finished = false;
     if (b && b.questions.length) {
-      var st = bankStats(b);
+      var st = practiceStats(b);
       var all = st.done >= st.total;
       var list = quizList(b);
       var learned = b.filter === 'learn' && notLearnedCount(b) === 0;
-      if (!list.length) finished = learned || (b.filter === 'todo' && all);
+      if (inRound(b) && !list.length) finished = true;
+      else if (!list.length) finished = learned || (b.filter === 'todo' && all);
       else if (learned) finished = true;
       else if (all) {
         var id = curPosId(b);
@@ -4118,7 +4236,8 @@ var PdfText = (function () {
         else if (doneMoreShown === b.id + ':' + id) finished = true;
         else {
           var cur = findQ(b, id);
-          if (cur && cur.q.rec.lastAt && !b.questions.some(function (q) { return q.rec.lastAt && q.rec.lastAt > cur.q.rec.lastAt; })) finished = true;
+          var scope = inRound(b) ? list.map(function (x) { return x.q; }) : b.questions;
+          if (cur && cur.q.rec.lastAt && !scope.some(function (q) { return q.rec.lastAt && q.rec.lastAt > cur.q.rec.lastAt; })) finished = true;
         }
       }
       if (doneMoreBusy && doneMoreBankId === b.id) finished = true;
@@ -4181,15 +4300,15 @@ var PdfText = (function () {
     }
     if (added && added.length && findBank(b.id)) {
       data.currentBankId = b.id;
-      if (b.filter === 'star') b.filter = 'all';
-      if (b.filter === 'mix') ensureMix(b, false);
+      b.filter = 'all';
       setPosId(b, added[0].id);
       saveData();
       $('quiz-done-status').textContent = '';
       doneMoreShown = null;
       selectTab('tab-quiz', false);
       focusStem('quiz');
-      announce('新題目出好了，共 ' + added.length + ' 題。第一題：' + added[0].stem);
+      var shortage = $('gen-status').textContent.match(/這份講義的重點大概都出過了，這次只出到 \d+ 題。/);
+      announce((shortage ? shortage[0] : '') + '新題目出好了，共 ' + added.length + ' 題。第 1 題，共 ' + added.length + ' 題：' + added[0].stem);
     } else {
       updateDoneMore(true);
       var active = document.activeElement;
@@ -4208,6 +4327,8 @@ var PdfText = (function () {
     if (!b) return;
     // 從別的模式切進混合：重新組成這次的混合順序
     if (f === 'mix' && b.filter !== 'mix') ensureMix(b, true);
+    delete b.roundIds;
+    doneMoreShown = null;
     b.filter = f;
     saveData();
     renderQuiz();
@@ -4834,6 +4955,7 @@ var PdfText = (function () {
         return {
           id: b.id, name: b.name, lectureText: b.lectureText, createdAt: b.createdAt, updatedAt: b.updatedAt,
           lastCount: b.lastCount, pos: b.pos, filter: b.filter,
+          roundIds: Array.isArray(b.roundIds) ? b.roundIds.slice() : undefined,
           mixOrder: Array.isArray(b.mixOrder) ? b.mixOrder : undefined, mixPos: b.mixPos || undefined, mixDone: b.mixDone || undefined,
           excluded: Array.isArray(b.excluded) ? b.excluded : [],
           questions: b.questions.map(function (q) {
@@ -5114,19 +5236,24 @@ var PdfText = (function () {
     if (!row) return;
     var v = validLastPractice();
     row.hidden = !v;
-    if (v) $('btn-continue').textContent = '繼續上次練習（《' + v.bank.name + '》第 ' + (v.idx + 1) + ' 題）';
+    if (v) {
+      var continuingRound = inRound(v.bank) && v.bank.roundIds.indexOf(v.q.id) >= 0;
+      $('btn-continue').textContent = '繼續上次練習（《' + v.bank.name + '》' + (continuingRound ? roundLabel(v.bank, v.q) : '第 ' + (v.idx + 1) + ' 題') + '）';
+    }
   }
   $('btn-continue').addEventListener('click', function () {
     var v = validLastPractice();
     if (!v) { updateContinueBtn(); announce('沒有上次的練習紀錄。'); return; }
     data.currentBankId = v.bank.id;
+    var continuingRound = inRound(v.bank) && v.bank.roundIds.indexOf(v.q.id) >= 0;
+    if (!continuingRound) delete v.bank.roundIds;
     v.bank.filter = 'all';
     v.bank.pos = v.q.id;
     quizMode = 'practice';
     lsSet(LS.quizMode, 'practice');
     saveData();
     selectTab('tab-quiz', false);
-    var msg = '繼續上次練習，《' + v.bank.name + '》第 ' + (v.idx + 1) + ' 題。';
+    var msg = '繼續上次練習，《' + v.bank.name + '》' + (continuingRound ? roundLabel(v.bank, v.q) : '第 ' + (v.idx + 1) + ' 題') + '。';
     announce(msg);
     speak(msg);
     focusStem('quiz');
@@ -5172,10 +5299,11 @@ var PdfText = (function () {
     var nextId = null;
     if (pos >= 0 && pos < list.length - 1) nextId = list[pos + 1].q.id;
     else if (pos > 0) nextId = list[pos - 1].q.id;
-    var num = bank.questions.indexOf(q) + 1;
+    var num = inRound(bank) && pos >= 0 ? pos + 1 : bank.questions.indexOf(q) + 1;
     addExcluded(bank, { text: q.stem, reason: String(reason || '').trim(), at: new Date().toISOString() });
     bank.questions = bank.questions.filter(function (x) { return x.id !== q.id; });
     if (Array.isArray(bank.mixOrder)) bank.mixOrder = bank.mixOrder.filter(function (id) { return id !== q.id; });
+    if (Array.isArray(bank.roundIds)) bank.roundIds = bank.roundIds.filter(function (id) { return id !== q.id; });
     if (bank.mixDone && bank.mixDone[q.id]) delete bank.mixDone[q.id];
     if (bank.pos === q.id) bank.pos = nextId;
     if (bank.mixPos === q.id) bank.mixPos = nextId;
@@ -5473,6 +5601,7 @@ var PdfText = (function () {
     b.mixPos = null;
     delete b.mixOrder;
     delete b.mixDone;
+    delete b.roundIds;
     b.filter = 'all';
     b.updatedAt = new Date().toISOString();
     var last = loadLastPractice();
@@ -5589,7 +5718,7 @@ var PdfText = (function () {
 </script>
 
 <nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
-<p id="site-version-stamp" class="site-version-stamp">呆呆題庫神機 v1.9｜最後更新：2026/12/27 16:18</p>
+<p id="site-version-stamp" class="site-version-stamp">呆呆題庫神機 v2.0｜最後更新：2026/12/27 20:57</p>
 <script>
 /* 最下面的版本備註：依 window.__SITE_VER 自動顯示日期時間 */
 (function () {
