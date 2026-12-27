@@ -16,7 +16,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612271548";
+  var V = "202612271618";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -47,7 +47,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆題庫神機 v1.8</title>
+<title>呆呆題庫神機 v1.9</title>
 <style>
 /* ===== 一般版：柔和護眼淺色 ===== */
 :root {
@@ -501,6 +501,13 @@ details li { margin: 6px 0; }
     </div>
     <div id="quiz-card"></div>
     <p id="quiz-done-msg" class="status" hidden></p>
+    <div id="quiz-done-more" hidden>
+      <div class="row">
+        <button type="button" id="btn-done-more" class="primary">再出一輪（不重複）</button>
+        <button type="button" id="btn-done-cancel" hidden>停止出題</button>
+      </div>
+      <p id="quiz-done-status" class="status"></p>
+    </div>
     <div id="learn-done-box" hidden>
       <button type="button" id="btn-learn-back">把已學會的題目放回來</button>
     </div>
@@ -2201,6 +2208,7 @@ var PdfText = (function () {
   }
   function saveData() {
     if (!lsSet(LS.data, JSON.stringify(data))) announce('儲存空間不夠，進度可能沒存到。');
+    if (typeof lectureSync !== 'undefined' && lectureSync) syncLectureFields();
   }
   function findBank(id) { for (var i = 0; i < data.banks.length; i++) if (data.banks[i].id === id) return data.banks[i]; return null; }
   function currentBank() { return data.currentBankId ? findBank(data.currentBankId) : null; }
@@ -2534,7 +2542,32 @@ var PdfText = (function () {
     $('weak-check').disabled = w === 0;
     $('weak-note').textContent = w > 0 ? ('目前有 ' + w + ' 題錯題') : '目前尚無錯題';
   }
+  // 切換題庫時帶入該題庫的講義；同一個題庫保留使用者正在輸入的新講義
+  var lectureSync = null;
+  var lectureLoaded = null;
+  function syncLectureFields() {
+    var b = currentBank();
+    var id = b ? b.id : null;
+    var saved = b && b.lectureText ? b.lectureText : '';
+    if (lectureSync && lectureSync.id === id && lectureSync.lecture === saved) return;
+    lectureSync = { id: id, lecture: saved };
+    var textEl = $('lecture-text'), nameEl = $('lecture-name');
+    if (b && saved.trim()) {
+      if (textEl.value !== saved) textEl.value = saved;
+      if (nameEl.value !== (b.name || '')) nameEl.value = b.name || '';
+      importedName = '';
+      lectureLoaded = { text: textEl.value, name: nameEl.value };
+      updateCount();
+    } else if (lectureLoaded) {
+      // 新題庫沒有講義：只清掉上一個題庫自動帶入的內容，保留使用者自己輸入的內容
+      if (textEl.value === lectureLoaded.text) textEl.value = '';
+      if (nameEl.value === lectureLoaded.name) nameEl.value = '';
+      lectureLoaded = null;
+      updateCount();
+    }
+  }
   function updateMakePanel() {
+    syncLectureFields();
     var hasKey = !!getKey();
     $('no-key-box').hidden = hasKey;
     var b = currentBank();
@@ -2738,15 +2771,42 @@ var PdfText = (function () {
 
   var generating = false;
   var cancelGen = false;
+  // v1.9：另外記住每個題庫上一輪的出題方向與題型，不改原本題庫資料
+  function lastRoundKey(b) { return 'daidaiQuiz.lastRound.' + b.id; }
+  function lastRoundSettings(b) {
+    var saved = null;
+    try { saved = JSON.parse(lsGet(lastRoundKey(b), '') || 'null'); } catch (e) { saved = null; }
+    var n = b.lastCount;
+    if (typeof n !== 'number' || isNaN(n) || n < 5 || n > 100) n = getCount() || 50;
+    var type = selType, focus = focusMode;
+    if (saved && typeof saved === 'object') {
+      if (TYPES[saved.type] || saved.type === 'mixed') type = saved.type;
+      if (saved.focus === 'normal' || saved.focus === 'trap') focus = saved.focus;
+    } else if (b.questions.length) {
+      var kinds = [];
+      b.questions.forEach(function (q) { if (kinds.indexOf(q.type) < 0) kinds.push(q.type); });
+      type = kinds.length === 1 ? kinds[0] : 'mixed';
+    }
+    return { count: n, type: type, focus: focus };
+  }
   // mode: 'new' 新題庫；'more' 追加到目前題庫
-  async function generate(mode) {
+  async function generate(mode, fromDone) {
     if (generating) return;
     var b = currentBank();
+    if (mode === 'more') syncLectureFields();
     var lecture = ($('lecture-text').value || '').trim();
     if (mode === 'more' && !lecture && b) lecture = b.lectureText || '';
+    if (mode === 'more' && b) lecture = (b.lectureText || '').trim() || lecture;
+    if (fromDone) {
+      if (!b) return;
+      lecture = (b.lectureText || '').trim() || lecture;
+    }
     if (!lecture) { say('gen-status', '請先匯入講義或貼上講義內容。'); $('lecture-text').focus(); return; }
     if (lecture.replace(/\s/g, '').length < 20) { say('gen-status', '講義內容太短，請多放一些內容。'); return; }
-    var n = getCount();
+    var prevRound = fromDone && b ? lastRoundSettings(b) : null;
+    var genType = prevRound ? prevRound.type : selType;
+    var genFocus = prevRound ? prevRound.focus : focusMode;
+    var n = prevRound ? prevRound.count : getCount();
     if (n === null) { say('gen-status', '題數請填 5 到 100。'); $('count-custom').focus(); return; }
     if (!getKey()) {
       $('no-key-box').hidden = false;
@@ -2798,14 +2858,14 @@ var PdfText = (function () {
             if (weakArg.want <= 0 && weakGot < weakTotal) weakArg.want = Math.min(askN, weakTotal - weakGot);
           }
           var body = {
-            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, selType, askN, avoid, weakArg, excludedList, focusMode) }] }],
+            contents: [{ role: 'user', parts: [{ text: buildPrompt(lecture, genType, askN, avoid, weakArg, excludedList, genFocus) }] }],
             generationConfig: { temperature: 0.2, responseMimeType: 'application/json', maxOutputTokens: 16384 }
           };
           var res = await geminiGenerate(body, function () {
             $('gen-status').textContent = '服務較忙，自動換模型重試中…';
             announce('服務較忙，自動換模型重試中…');
           });
-          var qs = extractQuestions(responseText(res), selType);
+          var qs = extractQuestions(responseText(res), genType);
           qs.forEach(function (q) {
             var k = normStem(q.stem);
             if (k && excludedKeys[k]) { excludedSkipped++; return; }
@@ -2848,6 +2908,7 @@ var PdfText = (function () {
       data.currentBankId = target.id;
     }
     saveData();
+    lsSet(lastRoundKey(target), JSON.stringify({ count: n, type: genType, focus: genFocus }));
     var msg;
     if (mode === 'more') {
       msg = '已加入 ' + added.length + ' 題，題庫「' + target.name + '」現在共 ' + target.questions.length + ' 題。';
@@ -2866,6 +2927,7 @@ var PdfText = (function () {
       selectTab('tab-quiz', false);
       var h = $('panel-quiz').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
     }
+    return added;
   }
   $('btn-generate').addEventListener('click', function () { generate('new'); });
   $('btn-more').addEventListener('click', function () { generate('more'); });
@@ -3955,6 +4017,10 @@ var PdfText = (function () {
     $('filter-mix').setAttribute('aria-pressed', b.filter === 'mix' ? 'true' : 'false');
   }
   function renderPractice() {
+    renderPracticeContent();
+    updateDoneMore(false);
+  }
+  function renderPracticeContent() {
     var b = currentBank();
     $('quiz-empty').hidden = !!b;
     $('quiz-area').hidden = !b;
@@ -4012,6 +4078,7 @@ var PdfText = (function () {
           $('quiz-done-msg').hidden = false;
           $('learn-done-box').hidden = false;
         }
+        updateDoneMore(true);
       },
       onPrev: function () { if (pos > 0) { setPosId(b, list[pos - 1].q.id); saveData(); renderQuiz(); focusStem('quiz'); } },
       onNext: function () {
@@ -4023,11 +4090,115 @@ var PdfText = (function () {
           var s = bankStats(b);
           announce(s.done >= s.total ? '這是最後一題，全部題目都做完了。' : '這是最後一題。');
           speak(s.done >= s.total ? '這是最後一題，全部題目都做完了。' : '這是最後一題。');
+          updateDoneMore(true);
         }
       }
     });
     if (speechOn && !item.q.rec.answered && currentTab === 'tab-quiz') speak(questionSpeech(item.q, item.i + 1, shownOrderOf($('quiz-card'))));
   }
+  /* ---------- v1.9 做完題目後直接再出一輪 ---------- */
+  var doneMoreBusy = false;
+  var doneMoreBankId = null;
+  var doneMoreShown = null;
+  function updateDoneMore(force) {
+    var box = $('quiz-done-more');
+    var b = currentBank();
+    var finished = false;
+    if (b && b.questions.length) {
+      var st = bankStats(b);
+      var all = st.done >= st.total;
+      var list = quizList(b);
+      var learned = b.filter === 'learn' && notLearnedCount(b) === 0;
+      if (!list.length) finished = learned || (b.filter === 'todo' && all);
+      else if (learned) finished = true;
+      else if (all) {
+        var id = curPosId(b);
+        var pos = list.findIndex(function (x) { return x.q.id === id; });
+        if (force || pos === list.length - 1) finished = true;
+        else if (doneMoreShown === b.id + ':' + id) finished = true;
+        else {
+          var cur = findQ(b, id);
+          if (cur && cur.q.rec.lastAt && !b.questions.some(function (q) { return q.rec.lastAt && q.rec.lastAt > cur.q.rec.lastAt; })) finished = true;
+        }
+      }
+      if (doneMoreBusy && doneMoreBankId === b.id) finished = true;
+    }
+    var lecture = b ? (($('lecture-text').value || '').trim() || b.lectureText) : '';
+    var canMore = !!(b && lecture);
+    if (finished && canMore) {
+      if ($('quiz-done-msg').hidden) {
+        $('quiz-done-msg').textContent = '全部題目都做完了！';
+        $('quiz-done-msg').hidden = false;
+      }
+      box.hidden = false;
+      doneMoreShown = b.id + ':' + curPosId(b);
+    } else {
+      box.hidden = true;
+      doneMoreShown = null;
+    }
+    if (!doneMoreBusy && doneMoreBankId && (!b || doneMoreBankId !== b.id)) {
+      $('quiz-done-status').textContent = '';
+      doneMoreBankId = null;
+    }
+  }
+  function setDoneMoreBusy(on) {
+    doneMoreBusy = on;
+    $('btn-done-more').hidden = on;
+    $('btn-done-cancel').hidden = !on;
+  }
+  $('btn-done-cancel').addEventListener('click', function () { $('btn-cancel-gen').click(); });
+  $('btn-done-more').addEventListener('click', async function () {
+    if (generating || doneMoreBusy) return;
+    var b = currentBank();
+    if (!b) return;
+    var lecture = (b.lectureText || '').trim() || ($('lecture-text').value || '').trim();
+    var problem = '';
+    var problemFocus = null;
+    if (!lecture) { problem = '這個題庫沒有講義，請先匯入講義或貼上講義內容。'; problemFocus = $('lecture-text'); }
+    else if (lecture.replace(/\s/g, '').length < 20) { problem = '講義內容太短，請多放一些內容。'; problemFocus = $('lecture-text'); }
+    else if (!getKey()) { problem = '還沒放 Gemini 金鑰。請到「題庫與設定」放金鑰。'; problemFocus = $('btn-go-key'); }
+    if (problem) {
+      selectTab('tab-make', false);
+      say('gen-status', problem);
+      problemFocus.focus();
+      return;
+    }
+    updateMakePanel();
+    doneMoreBankId = b.id;
+    $('quiz-done-status').textContent = '';
+    setDoneMoreBusy(true);
+    $('btn-done-cancel').focus();
+    function syncStatus() { $('quiz-done-status').textContent = $('gen-status').textContent; }
+    var observer = new MutationObserver(syncStatus);
+    observer.observe($('gen-status'), { childList: true, characterData: true, subtree: true });
+    var added = null;
+    try {
+      added = await generate('more', true);
+    } finally {
+      syncStatus();
+      observer.disconnect();
+      setDoneMoreBusy(false);
+    }
+    if (added && added.length && findBank(b.id)) {
+      data.currentBankId = b.id;
+      if (b.filter === 'star') b.filter = 'all';
+      if (b.filter === 'mix') ensureMix(b, false);
+      setPosId(b, added[0].id);
+      saveData();
+      $('quiz-done-status').textContent = '';
+      doneMoreShown = null;
+      selectTab('tab-quiz', false);
+      focusStem('quiz');
+      announce('新題目出好了，共 ' + added.length + ' 題。第一題：' + added[0].stem);
+    } else {
+      updateDoneMore(true);
+      var active = document.activeElement;
+      if (currentTab === 'tab-quiz' && (!active || active === document.body || active === $('btn-done-cancel') || active === $('btn-done-more'))) {
+        if (!$('quiz-done-more').hidden) $('btn-done-more').focus();
+      }
+    }
+  });
+
   function focusStem(mode) {
     var s = $(mode + '-stem');
     if (s) { s.setAttribute('tabindex', '-1'); s.focus(); }
@@ -4620,14 +4791,6 @@ var PdfText = (function () {
         selectTab('tab-quiz', false);
         announce('已切換到題庫「' + b.name + '」');
         var h = $('panel-quiz').querySelector('h2'); h.setAttribute('tabindex', '-1'); h.focus();
-      });
-      btn('再出一輪', 'more-round', function () {
-        data.currentBankId = b.id; saveData();
-        if (b.lectureText) { $('lecture-text').value = b.lectureText; $('lecture-name').value = b.name; updateCount(); }
-        selectTab('tab-make', false);
-        updateMakePanel();
-        if (!$('btn-more').hidden) $('btn-more').focus(); else $('btn-generate').focus();
-        announce('目前題庫「' + b.name + '」，可以按「再出一輪（不重複）」');
       });
       btn('重置作答紀錄', 'reset-bank', function (x) {
         askConfirm(resetConfirmText(b), '確定重置', function () {
@@ -5426,7 +5589,7 @@ var PdfText = (function () {
 </script>
 
 <nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
-<p id="site-version-stamp" class="site-version-stamp">呆呆題庫神機 v1.8｜最後更新：2026/12/27 15:48</p>
+<p id="site-version-stamp" class="site-version-stamp">呆呆題庫神機 v1.9｜最後更新：2026/12/27 16:18</p>
 <script>
 /* 最下面的版本備註：依 window.__SITE_VER 自動顯示日期時間 */
 (function () {
