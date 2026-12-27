@@ -16,7 +16,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612271050";
+  var V = "202612271548";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -47,7 +47,7 @@
 </script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>呆呆題庫神機 v1.7</title>
+<title>呆呆題庫神機 v1.8</title>
 <style>
 /* ===== 一般版：柔和護眼淺色 ===== */
 :root {
@@ -3034,7 +3034,7 @@ var PdfText = (function () {
     return String(u);
   }
   var NO_KEY_DEEP = '要使用這個功能，請先到「題庫與設定」放 Gemini 金鑰。';
-  async function deepExplain(q, btn, statusEl, outEl) {
+  async function deepExplain(q, btn, statusEl, outEl, order, user) {
     outEl.innerHTML = '';
     if (!getKey()) {
       statusEl.textContent = NO_KEY_DEEP;
@@ -3054,10 +3054,23 @@ var PdfText = (function () {
         '題型：' + TYPES[q.type],
         '題目：' + q.stem
       ];
-      if (q.type !== 'short') prompt.push('選項：' + q.options.map(function (o) { return (q.type === 'tf' ? '' : o.key + '. ') + o.text; }).join('；'));
-      prompt.push((q.type === 'short' ? '參考答案：' : '正確答案：') + answerLabel(q));
-      prompt.push('學生選的答案：' + userAnswerLabel(q));
-      prompt.push('原本的解析：' + (q.explanation || '（沒有）'));
+      if (q.type === 'short') {
+        prompt.push('參考答案：' + answerLabel(q));
+        prompt.push('學生選的答案：' + userAnswerLabel(q));
+        prompt.push('原本的解析：' + (q.explanation || '（沒有）'));
+      } else {
+        var shown = order || q.options;
+        var chosen = arguments.length >= 6 ? user : (q.rec ? q.rec.user : null);
+        prompt.push('選項（依畫面順序）：\n' + shown.map(function (o, i) { return (q.type === 'tf' ? '' : letterAt(i) + '. ') + o.text; }).join('\n'));
+        prompt.push('正確答案：' + shownAnswerLabel(q, shown));
+        prompt.push('學生選的答案：' + shownUserLabel(q, shown, chosen));
+        prompt.push('原本的解析：' + buildDisplayedExplanation(q, shown, chosen).text);
+        if (q.type === 'tf') {
+          prompt.push('這是是非題，只能用「是」和「否」稱呼選項。請依序說明「是」和「否」，每個先說完整內容，再說正確或錯誤，最後說原因。');
+        } else {
+          prompt.push('這題可以寫長一點，不必限制在 300 字內。上面的字母就是學生現在畫面看到的字母。只能使用上面這些字母，不可自行更改選項順序或字母。請依畫面 A、B、C、D 的順序逐一解釋，每個選項先寫字母和完整選項內容，接著寫正確或錯誤，再寫原因。提到學生選的答案時，必須使用上面「學生選的答案」。');
+        }
+      }
       prompt.push('');
       prompt.push('只輸出解釋內容本身，不要加標題。');
       var res = await geminiGenerate({
@@ -3078,6 +3091,304 @@ var PdfText = (function () {
       announce(statusEl.textContent);
     }
     btn.disabled = false;
+  }
+
+  /* ---------- v1.8 解析依畫面選項順序顯示（不改儲存的題目資料） ---------- */
+  function explainNormLetter(c) {
+    var n = c.charCodeAt(0);
+    if (n >= 0xFF21 && n <= 0xFF3A) n -= 0xFEE0;
+    if (n >= 0xFF41 && n <= 0xFF5A) n -= 0xFEE0;
+    return String.fromCharCode(n).toUpperCase();
+  }
+  function remapExplanation(q, order, text) {
+    var s = String(text || '');
+    if (!s || (q.type !== 'single' && q.type !== 'multi')) return s;
+    var map = Object.create(null);
+    (order || q.options).forEach(function (o, i) { map[o.key] = letterAt(i); });
+    var C = '[A-HＡ-Ｈ]';
+    var CL = '[A-Ha-hＡ-Ｈａ-ｈ]';
+    var SEP = '\\s*(?:、|／|/|和|與|及|或|以及|跟|,|，)\\s*';
+    var marks = {};
+    function markList(start, lower, adjacent) {
+      var pos = start;
+      while (pos < s.length) {
+        var m = new RegExp('^\\s*(?:([（(「【\\[])\\s*)?(' + (lower ? CL : C) + ')').exec(s.slice(pos));
+        if (!m) break;
+        var idx = pos + m[0].length - 1;
+        var after = idx + 1;
+        var next = s.charAt(after);
+        if (next && /[A-Za-z0-9Ａ-Ｚａ-ｚ０-９]/.test(next) && !(adjacent && new RegExp(C).test(next))) break;
+        if (/^(?:型|級|肝|類|群|組|區|座|點)/.test(s.slice(after)) && !m[1]) break;
+        marks[idx] = true;
+        pos = after;
+        if (m[1]) {
+          var close = /^\s*[）)」】\]]/.exec(s.slice(pos));
+          if (close) pos += close[0].length;
+        }
+        if (adjacent && new RegExp('^' + C).test(s.slice(pos))) continue;
+        var sep = new RegExp('^' + SEP).exec(s.slice(pos));
+        if (!sep) break;
+        pos += sep[0].length;
+      }
+    }
+    function scan(re, fn) {
+      var m;
+      while ((m = re.exec(s)) !== null) {
+        fn(m);
+        if (m[0].length === 0) re.lastIndex++;
+      }
+    }
+    scan(/(?:選項|選答)\s*[:：]?\s*/g, function (m) { markList(m.index + m[0].length, true, true); });
+    scan(/(?:正確答案|正確的答案|參考答案|答案|正解)\s*(?:應該是|應為|應選|應該選|就是|是|為|選|:|：)?\s*/g, function (m) { markList(m.index + m[0].length, false, true); });
+    scan(/(?:故選|所以選|應選|應該選|要選|選了|選的是|選的|選擇|選)\s*/g, function (m) { markList(m.index + m[0].length, false, true); });
+
+    var list = C + '(?:' + SEP + C + ')*';
+    function markChars(str, start) {
+      for (var i = 0; i < str.length; i++) if (new RegExp(C).test(str.charAt(i))) marks[start + i] = true;
+    }
+    function technical(before) { return /(?:維生素|維他命|肝炎|第|等級|級別|vitamin\s*)$/i.test(before); }
+    scan(new RegExp('(^|[^A-Za-z0-9Ａ-Ｚａ-ｚ])(' + list + ')(?=\\s*(?:選項|兩個選項|三個選項|都正確|都是正確|都錯|都是錯|皆正確|皆錯|正確|是正確|為正確|錯誤|是錯誤|為錯誤|不正確|不對|是對的|是錯的|錯在|對在|也正確|也是正確|也錯))', 'g'), function (m) {
+      if (technical(s.slice(0, m.index + m[1].length))) return;
+      markChars(m[2], m.index + m[1].length);
+    });
+    scan(new RegExp('[（(【\\[]\\s*(' + list + ')\\s*[）)】\\]]', 'g'), function (m) {
+      if (technical(s.slice(0, m.index))) return;
+      markChars(m[1], m.index + m[0].indexOf(m[1]));
+    });
+    scan(new RegExp('(^|[\\n。；;！？]|\\s|[-•●▪])\\s*(' + list + ')(?=\\s*(?:[:：、]|[.．](?!\\d)|[)）]))', 'g'), function (m) {
+      markChars(m[2], m.index + m[0].lastIndexOf(m[2]));
+    });
+    scan(new RegExp('(^|[^A-Za-z0-9Ａ-Ｚａ-ｚ])(' + C + '(?:\\s*(?:、|和|與|及|或)\\s*' + C + ')+)(?![A-Za-z0-9Ａ-Ｚａ-ｚ型級])', 'g'), function (m) {
+      if (technical(s.slice(0, m.index + m[1].length))) return;
+      markChars(m[2], m.index + m[1].length);
+    });
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      if (marks[i]) {
+        var k = explainNormLetter(s.charAt(i));
+        out += map[k] || '（未列出）';
+      } else out += s.charAt(i);
+    }
+    return out;
+  }
+
+  function explainClean(s) {
+    return String(s || '').replace(/^[\s\-–—•●▪*；;，,、:：]+/, '').replace(/[\s\-–—•●▪*；;，,]+$/, '').trim();
+  }
+  function explainEnd(s) {
+    s = String(s || '').trim();
+    if (!s) return '';
+    return /[。！？!?；;]$/.test(s) ? s : s + '。';
+  }
+
+  function buildDisplayedExplanation(q, order, user) {
+    order = order || q.options;
+    var chosen = Array.isArray(user) ? user : [];
+    var raw = String(q.explanation || '').replace(/\\r\\n|\\n/g, '\n');
+    // 去掉原本分段用的（1）（2）（3）
+    raw = raw.replace(/[（(]\s*[1-9１-９]\s*[）)]\s*(?=(?:【|為什麼|容易搞混|記憶|講義|AI\s*補充|\n|$))/g, '\n');
+
+    var secRe = /【\s*(講義依據|講義出處|AI\s*補充|記憶小口訣|為什麼對|容易搞混)\s*】\s*[:：]?|(講義依據|講義出處|為什麼對|為什麼正確|正確原因|正確理由|容易搞混|錯誤選項分析|其他選項分析|記憶小口訣|記憶口訣|小口訣)\s*[:：]/g;
+    var secs = [], last = 0, cur = 'general', m;
+    function kindOf(label) {
+      if (/講義/.test(label)) return 'source';
+      if (/AI/.test(label)) return 'ai';
+      if (/口訣/.test(label)) return 'memo';
+      if (/容易搞混|錯誤選項|其他選項/.test(label)) return 'wrong';
+      return 'correct';
+    }
+    while ((m = secRe.exec(raw)) !== null) {
+      if (m.index > last) secs.push({ kind: cur, text: raw.slice(last, m.index) });
+      cur = kindOf(m[1] || m[2]);
+      last = secRe.lastIndex;
+    }
+    if (last < raw.length) secs.push({ kind: cur, text: raw.slice(last) });
+
+    var reasons = Object.create(null), general = [], source = [], memo = [], ai = [], correctGeneral = [];
+    q.options.forEach(function (o) { reasons[o.key] = []; });
+    function add(k, t) {
+      t = explainClean(t);
+      if (t && reasons[k] && reasons[k].indexOf(t) < 0) reasons[k].push(t);
+    }
+
+    var C = '[A-HＡ-Ｈ]';
+    var one = '(?:[（(【\\[]\\s*' + C + '\\s*[）)】\\]]|' + C + ')';
+    var list = one + '(?:\\s*(?:、|和|與|及|或|/|／)\\s*' + one + ')*';
+    var desc = '(?:錯在哪裡|錯在哪|錯誤原因|為什麼錯|為什麼錯誤|為什麼正確|為什麼對|正確原因|正確理由|的解析|解析|說明)';
+    var verdict = '(?:是錯誤的|是錯的|不正確|不對|錯誤|錯|是正確的|是對的|正確|對)';
+    var quoted = '(?:\\s*[「『“][^」』”\\n]*[」』”])?';
+
+    function findMarkers(text) {
+      var found = [];
+      if (q.type !== 'single' && q.type !== 'multi') return found;
+      var re = new RegExp('(^|[\\n。；;！？!?,，]|\\s|[-–—•●▪*])([\\s\\-–—•●▪*]*)(?:\\*\\*)?(選項\\s*)?(' + list + ')' + quoted + '(\\s*選項)?(?:\\*\\*)?\\s*(' + desc + '|' + verdict + ')?(?:\\*\\*)?\\s*([:：]|[.．、](?!\\d)|[)）]|[，,])?', 'g');
+      var mm;
+      while ((mm = re.exec(text)) !== null) {
+        var prefix = mm[1] + mm[2];
+        var explicit = !!(mm[3] || mm[5]);
+        var letters = mm[4];
+        var description = mm[6] || '';
+        var delim = mm[7] || '';
+        var keys = (letters.match(new RegExp(C, 'g')) || []).map(explainNormLetter);
+        var start = mm.index + prefix.length;
+        var end = mm.index + mm[0].length;
+        var ok = keys.length > 0 && keys.every(function (k) { return !!reasons[k]; });
+        var strongBoundary = !mm[1] || /^[\n。；;！？!?\s\-–—•●▪*]$/.test(mm[1]);
+        var bracketed = /^[（(【\[]/.test(letters);
+        var hasDesc = new RegExp('^' + desc + '$').test(description);
+        var colon = /[:：]/.test(delim);
+        if (!explicit) {
+          if (!strongBoundary) ok = false;
+          if (!(colon || hasDesc || bracketed || (/^[.．、)）]$/.test(delim) && !description))) ok = false;
+          if (description && !hasDesc && !colon) ok = false;
+        } else {
+          if (!description && !delim) {
+            if (!/\s/.test(text.charAt(end)) || !strongBoundary) ok = false;
+          }
+          if (/[，,]/.test(delim) && !description) ok = false;
+          if (!strongBoundary && !hasDesc && !colon) ok = false;
+        }
+        var labelEnd = start + (mm[3] || '').length + letters.length;
+        if (/^[A-Za-z0-9型級]/.test(text.slice(labelEnd))) ok = false;
+        if (ok) {
+          found.push({ start: start, end: end, keys: keys });
+          re.lastIndex = Math.max(end, mm.index + 1);
+        } else {
+          re.lastIndex = mm.index + Math.max(1, mm[1].length);
+        }
+      }
+      return found;
+    }
+
+    function assignByContent(text, kind) {
+      var t = explainClean(text);
+      if (!t) return;
+      if (kind !== 'wrong' || (q.type !== 'single' && q.type !== 'multi')) {
+        if (kind === 'correct') correctGeneral.push(t);
+        else general.push({ kind: kind, text: t });
+        return;
+      }
+      // 範例題或匯入題：用開頭的選項原文對應
+      var clauses = t.match(/[^；;。]+[；;。]?/g) || [t];
+      var leftover = [];
+      clauses.forEach(function (cl) {
+        var c = explainClean(cl), matched = [], rest = c;
+        while (rest) {
+          var hit = null;
+          q.options.slice().sort(function (a, b) { return b.text.length - a.text.length; }).some(function (o) {
+            if (!o.text) return false;
+            return ['「' + o.text + '」', '『' + o.text + '』', o.text].some(function (f) {
+              if (rest.indexOf(f) === 0) { hit = { key: o.key, len: f.length }; return true; }
+              return false;
+            });
+          });
+          if (!hit) break;
+          matched.push(hit.key);
+          rest = rest.slice(hit.len);
+          var sep = /^\s*(?:、|和|與|及|或)\s*/.exec(rest);
+          if (!sep) break;
+          var nextRest = rest.slice(sep[0].length);
+          var hasNext = q.options.some(function (o) { return o.text && (nextRest.indexOf(o.text) === 0 || nextRest.indexOf('「' + o.text + '」') === 0); });
+          if (!hasNext) break;
+          rest = nextRest;
+        }
+        if (matched.length && explainClean(rest)) matched.forEach(function (k) { add(k, c); });
+        else leftover.push(c);
+      });
+      if (leftover.length) general.push({ kind: kind, text: leftover.join('') });
+    }
+
+    secs.forEach(function (sec) {
+      var t = sec.text.trim();
+      if (!t) return;
+      if (sec.kind === 'memo') { memo.push(t); return; }
+      if (sec.kind === 'ai') { ai.push(t); return; }
+      var ms = findMarkers(t);
+      var lead = explainClean(ms.length ? t.slice(0, ms[0].start) : t);
+      if (sec.kind === 'source') {
+        if (lead) source.push(lead);
+      } else if (lead) assignByContent(lead, sec.kind);
+      ms.forEach(function (mk, i) {
+        var body = t.slice(mk.end, i + 1 < ms.length ? ms[i + 1].start : t.length);
+        mk.keys.forEach(function (k) { add(k, body); });
+      });
+    });
+
+    if (q.type === 'tf') {
+      q.options.forEach(function (o) {
+        if (q.answer.indexOf(o.key) >= 0) correctGeneral.forEach(function (t) { add(o.key, t); });
+      });
+      correctGeneral = [];
+      general = general.filter(function (g) {
+        if (g.kind !== 'wrong') return true;
+        q.options.forEach(function (o) { if (q.answer.indexOf(o.key) < 0) add(o.key, g.text); });
+        return false;
+      });
+    }
+
+    // 沒有獨立「為什麼對」時，從講義依據取出正確原因
+    if (!correctGeneral.length && source.length && q.type !== 'tf') {
+      source = source.map(function (t) {
+        var parts = (t.match(/[^。！？\n]+[。！？]?/g) || [t]).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (parts.length > 1 && parts[0].length <= 100) {
+          correctGeneral.push(parts.slice(1).join(''));
+          return parts[0];
+        }
+        return t;
+      });
+    }
+
+    function stripConclusion(t, key) {
+      return String(t).replace(/[，,；;。\s]*(?:所以|因此|故|因而)?\s*(?:正確答案(?:是|為)|答案(?:是|為)|應選|選項)\s*([A-HＡ-Ｈ])\s*(?:是|為)?\s*(?:正確|對)?\s*[。.]?\s*$/g, function (all, l, offset) {
+        if (explainNormLetter(l) === key && offset > 0) return '。';
+        return all;
+      });
+    }
+
+    var lines = [];
+    source.forEach(function (t) { lines.push({ text: '【講義依據】' + remapExplanation(q, order, t) }); });
+    var usedCorrect = false;
+    order.forEach(function (o, i) {
+      var isCorrect = q.answer.indexOf(o.key) >= 0;
+      var rs = reasons[o.key] ? reasons[o.key].slice() : [];
+      if (isCorrect && !rs.length && correctGeneral.length) {
+        rs = correctGeneral.slice();
+        usedCorrect = true;
+      }
+      var reason = rs.map(function (t) {
+        t = stripConclusion(t, o.key);
+        t = t.replace(/^(?:正確|錯誤)\s*[:：，,]\s*/, '');
+        return explainEnd(remapExplanation(q, order, t));
+      }).join('');
+      var head = (q.type === 'tf' ? '' : letterAt(i) + '. ') + o.text;
+      if (chosen.indexOf(o.key) >= 0) head += '（你選的）';
+      var sep = /[。！？!?]$/.test(head) ? '' : '。';
+      lines.push({ text: head + sep + (isCorrect ? '正確' : '錯誤') + (reason ? '：' + reason : '。'), option: true });
+    });
+    if (correctGeneral.length && !usedCorrect) {
+      correctGeneral.slice().reverse().forEach(function (t) { general.unshift({ kind: 'correct', text: t }); });
+    }
+    general.forEach(function (g) {
+      var label = g.kind === 'wrong' ? '容易搞混：' : (g.kind === 'correct' ? '為什麼對：' : '');
+      lines.push({ text: label + remapExplanation(q, order, g.text) });
+    });
+    ai.forEach(function (t) { lines.push({ text: '【AI 補充】' + remapExplanation(q, order, t), ai: true }); });
+    memo.forEach(function (t) { lines.push({ text: '記憶小口訣：' + remapExplanation(q, order, t) }); });
+    return {
+      lines: lines,
+      text: '解析：' + lines.map(function (x) { return explainEnd(x.text); }).join('\n')
+    };
+  }
+
+  function renderDisplayedExplanation(parent, q, order, user) {
+    var result = buildDisplayedExplanation(q, order, user);
+    var box = el('div', { class: 'explain' });
+    box.appendChild(el('p', { class: 'explain-title' }, '解析'));
+    result.lines.forEach(function (x) {
+      box.appendChild(el('p', x.ai ? { class: 'explain-ai' } : (x.option ? { class: 'explain-option' } : null), x.text));
+    });
+    parent.appendChild(box);
+    return result.text;
   }
 
   // ctx: { mode:'quiz'|'review', bank, q, num, total, container, onAnswered, reviewList }
@@ -3171,6 +3482,9 @@ var PdfText = (function () {
     // 解析：拆成「為什麼對」「容易搞混」「記憶小口訣」分行顯示
     function appendExplanation(fb) {
       explainText = q.explanation ? ('解析：' + q.explanation) : '';
+      if (q.type !== 'short') {
+        explainText = renderDisplayedExplanation(fb, q, order, q.rec ? q.rec.user : null);
+      } else {
       if (!q.explanation) return;
       var box = el('div', { class: 'explain' });
       var parts = splitExplanation(q.explanation);
@@ -3188,6 +3502,7 @@ var PdfText = (function () {
         } else box.appendChild(el('p', null, '解析：' + q.explanation));
       }
       fb.appendChild(box);
+      }
       // 重唸解析
       var rr = el('button', { type: 'button', class: 'reread-explain' }, '重唸解析');
       rr.addEventListener('click', function () { speak(explainText, true); });
@@ -3196,7 +3511,7 @@ var PdfText = (function () {
       var more = el('button', { type: 'button', class: 'explain-more' }, '再講白話一點（AI 深入解釋）');
       var moreOut = el('div', { class: 'explain-more-out' });
       var moreStatus = el('p', { class: 'status explain-more-status', role: 'status', 'aria-live': 'polite' });
-      more.addEventListener('click', function () { deepExplain(q, more, moreStatus, moreOut); });
+      more.addEventListener('click', function () { deepExplain(q, more, moreStatus, moreOut, order, q.rec ? q.rec.user : null); });
       fb.appendChild(more);
       fb.appendChild(moreStatus);
       fb.appendChild(moreOut);
@@ -4027,6 +4342,12 @@ var PdfText = (function () {
     return '總分 ' + score + ' 分，答對 ' + r.right + ' 題，共 ' + r.total + ' 題。';
   }
   function appendExplainStatic(parent, q) {
+    var order = examOrderFor(q);
+    var user = exam && exam.answers ? exam.answers[q.id] : (q.rec ? q.rec.user : null);
+    var text;
+    if (q.type !== 'short') {
+      text = renderDisplayedExplanation(parent, q, order, user == null ? [] : user);
+    } else {
     if (!q.explanation) return '';
     var box = el('div', { class: 'explain' });
     var parts = splitExplanation(q.explanation);
@@ -4044,14 +4365,15 @@ var PdfText = (function () {
       } else box.appendChild(el('p', null, '解析：' + q.explanation));
     }
     parent.appendChild(box);
-    var text = '解析：' + q.explanation;
+    text = '解析：' + q.explanation;
+    }
     var rr = el('button', { type: 'button', class: 'reread-explain' }, '重唸解析');
     rr.addEventListener('click', function () { speak(text, true); });
     parent.appendChild(rr);
     var more = el('button', { type: 'button', class: 'explain-more' }, '再講白話一點（AI 深入解釋）');
     var st = el('p', { class: 'status explain-more-status', role: 'status', 'aria-live': 'polite' });
     var out = el('div', { class: 'explain-more-out' });
-    more.addEventListener('click', function () { deepExplain(q, more, st, out); });
+    more.addEventListener('click', function () { deepExplain(q, more, st, out, order, user == null ? [] : user); });
     parent.appendChild(more); parent.appendChild(st); parent.appendChild(out);
     return text;
   }
@@ -5104,7 +5426,7 @@ var PdfText = (function () {
 </script>
 
 <nav class="bottom-hub-nav" aria-label="回到首頁"><a class="hub-link hub-link-bottom" href="./index.html">回百寶袋</a></nav>
-<p id="site-version-stamp" class="site-version-stamp">呆呆題庫神機 v1.7｜最後更新：2026/12/26 21:20</p>
+<p id="site-version-stamp" class="site-version-stamp">呆呆題庫神機 v1.8｜最後更新：2026/12/27 15:48</p>
 <script>
 /* 最下面的版本備註：依 window.__SITE_VER 自動顯示日期時間 */
 (function () {
