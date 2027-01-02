@@ -16,7 +16,7 @@
 /* 主畫面自動檢查更新：版本變動時自動載入最新版 */
 (function () {
   if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
-  var V = "202612272057";
+  var V = "202701021958";
   window.__SITE_VER = V;
   var last = 0, busy = false;
   function check() {
@@ -582,8 +582,12 @@ legend { font-weight: 800; padding: 0 6px; }
     </div>
   </details>
     <div class="row" id="xq-level-row">
-      <label for="xq-level">電腦程度</label>
-      <select id="xq-level"><option value="easy">入門</option><option value="normal" selected>一般</option></select>
+      <span class="group-label" id="xq-level-label">電腦難度</span>
+      <div class="choices" role="radiogroup" aria-labelledby="xq-level-label" id="xq-level">
+        <button type="button" role="radio" id="xq-lv-easy" aria-checked="false" data-level="easy" tabindex="-1">簡單</button>
+        <button type="button" role="radio" id="xq-lv-normal" aria-checked="true" data-level="normal" tabindex="0">普通</button>
+        <button type="button" role="radio" id="xq-lv-hard" aria-checked="false" data-level="hard" tabindex="-1">困難</button>
+      </div>
     </div>
     <div class="msg" id="xq-msg">你拿紅棋，先走。</div>
     <div class="boardwrap" id="xq-wrap"></div>
@@ -654,8 +658,12 @@ legend { font-weight: 800; padding: 0 6px; }
     <div class="row" id="go-opt-row">
       <label for="go-size">棋盤</label>
       <select id="go-size"><option value="9" selected>9 路</option><option value="13">13 路</option></select>
-      <label for="go-level">電腦程度</label>
-      <select id="go-level"><option value="easy">入門</option><option value="normal" selected>一般</option></select>
+      <span class="group-label" id="go-level-label">電腦難度</span>
+      <div class="choices" role="radiogroup" aria-labelledby="go-level-label" id="go-level">
+        <button type="button" role="radio" id="go-lv-easy" aria-checked="false" data-level="easy" tabindex="-1">簡單</button>
+        <button type="button" role="radio" id="go-lv-normal" aria-checked="true" data-level="normal" tabindex="0">普通</button>
+        <button type="button" role="radio" id="go-lv-hard" aria-checked="false" data-level="hard" tabindex="-1">困難</button>
+      </div>
     </div>
     <div class="msg" id="go-msg">你拿黑子，先下。</div>
     <div class="boardwrap" id="go-wrap"></div>
@@ -699,6 +707,14 @@ legend { font-weight: 800; padding: 0 6px; }
       </div>
     </div>
   </details>
+    <div class="row" id="bt-level-row">
+      <span class="group-label" id="bt-level-label">電腦難度</span>
+      <div class="choices" role="radiogroup" aria-labelledby="bt-level-label" id="bt-level">
+        <button type="button" role="radio" id="bt-lv-easy" aria-checked="false" data-level="easy" tabindex="-1">簡單</button>
+        <button type="button" role="radio" id="bt-lv-normal" aria-checked="true" data-level="normal" tabindex="0">普通</button>
+        <button type="button" role="radio" id="bt-lv-hard" aria-checked="false" data-level="hard" tabindex="-1">困難</button>
+      </div>
+    </div>
     <div class="msg" id="bt-msg">按「重開新局」開始。</div>
     <div class="felt">
       <div class="tlabel" id="bt-table-label">桌上的牌</div>
@@ -737,6 +753,14 @@ legend { font-weight: 800; padding: 0 6px; }
       </div>
     </div>
   </details>
+    <div class="row" id="st-level-row">
+      <span class="group-label" id="st-level-label">電腦難度</span>
+      <div class="choices" role="radiogroup" aria-labelledby="st-level-label" id="st-level">
+        <button type="button" role="radio" id="st-lv-easy" aria-checked="false" data-level="easy" tabindex="-1">簡單</button>
+        <button type="button" role="radio" id="st-lv-normal" aria-checked="true" data-level="normal" tabindex="0">普通</button>
+        <button type="button" role="radio" id="st-lv-hard" aria-checked="false" data-level="hard" tabindex="-1">困難</button>
+      </div>
+    </div>
     <div class="msg" id="st-msg">按「下一局」開始。</div>
     <div class="felt">
       <div class="tlabel" id="st-info">籌碼</div>
@@ -1511,6 +1535,39 @@ function shuffle(a) {
 }
 const SUIT_NAME = ['梅花', '方塊', '紅心', '黑桃'];
 const SUIT_SYM = ['♣', '♦', '♥', '♠'];
+const LEVEL_LABEL = { easy: '簡單', normal: '普通', hard: '困難' };
+function initLevelRadio(containerId, storageKey, defaultLv, onChange) {
+  const box = $(containerId);
+  const saved = store.get(storageKey, defaultLv);
+  const initLv = LEVEL_LABEL[saved] ? saved : defaultLv;
+  if (!box) { onChange(initLv, true); return; }
+  const radios = Array.from(box.querySelectorAll('[role="radio"]'));
+  function set(r, fire) {
+    radios.forEach(x => {
+      const on = x === r;
+      x.setAttribute('aria-checked', on ? 'true' : 'false');
+      x.tabIndex = on ? 0 : -1;
+    });
+    const lv = r.getAttribute('data-level') || defaultLv;
+    if (fire) {
+      store.set(storageKey, lv);
+      onChange(lv, false);
+    } else {
+      onChange(lv, true);
+    }
+  }
+  radios.forEach((r, i) => {
+    r.addEventListener('click', () => { if (r.getAttribute('aria-checked') !== 'true') set(r, true); });
+    r.addEventListener('keydown', (e) => {
+      let n = null;
+      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') n = (i + 1) % radios.length;
+      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') n = (i - 1 + radios.length) % radios.length;
+      if (n !== null) { e.preventDefault(); set(radios[n], true); radios[n].focus(); }
+    });
+  });
+  const initBtn = radios.find(r => r.getAttribute('data-level') === initLv) || radios[0];
+  if (initBtn) set(initBtn, false);
+}
 
 /* =====================================================================
    大老二
@@ -1518,7 +1575,7 @@ const SUIT_SYM = ['♣', '♦', '♥', '♠'];
 const BT = {
   hands: [[], [], [], []], table: null, tableOwner: -1, passes: 0, turn: 0,
   over: true, firstMove: true, selected: new Set(), hint: new Set(), sortBySuit: false,
-  starter: 0, timer: null, names: ['你', '電腦小東', '電腦小南', '電腦小北']
+  starter: 0, timer: null, level: 'normal', played: new Set(), gen: 0, names: ['你', '電腦小東', '電腦小南', '電腦小北']
 };
 const RN = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A', 15: '2' };
 function btRankName(r) { return RN[r] || String(r); }
@@ -1687,6 +1744,8 @@ function btUpdateButtons() {
 }
 
 function btNewGame(fixedHands) {
+  BT.gen++;
+  BT.played = new Set();
   if (BT.timer) { clearTimeout(BT.timer); BT.timer = null; }
   if (fixedHands) BT.hands = fixedHands.map(h => h.map(c => ({ r: c.r, s: c.s })));
   else {
@@ -1705,7 +1764,8 @@ function btNewGame(fixedHands) {
 }
 function btScheduleAI() {
   if (BT.timer) clearTimeout(BT.timer);
-  BT.timer = setTimeout(btAIStep, DELAY());
+  const g = BT.gen;
+  BT.timer = setTimeout(() => btAIStep(g), DELAY());
 }
 function btRemove(p, cards) {
   const keys = new Set(cards.map(btKey));
@@ -1725,6 +1785,7 @@ function btDoPlay(p, cards) {
   BT.table = { cards: cards.slice(), combo };
   BT.tableOwner = p;
   BT.passes = 0;
+  cards.forEach(c => BT.played.add(btKey(c)));
   btRemove(p, cards);
   BT.firstMove = false;
   BT.selected.clear(); BT.hint.clear();
@@ -1755,44 +1816,339 @@ function btNextTurn(p, txt, cleared) {
     btScheduleAI();
   }
 }
+function btPlayedSet() {
+  return BT.played || new Set();
+}
+function btUnseenCards(myHand) {
+  const seen = new Set(btPlayedSet());
+  for (const c of myHand) seen.add(btKey(c));
+  const out = [];
+  for (let r = 3; r <= 15; r++) for (let s = 0; s < 4; s++) {
+    const k = r * 4 + s;
+    if (!seen.has(k)) out.push({ r, s });
+  }
+  return out;
+}
+function btIsBoss(combo, unseen, maxOppCount) {
+  if (!combo) return false;
+  if (combo.n === 1) {
+    for (const c of unseen) if (btKey(c) > combo.key) return false;
+    return true;
+  }
+  if (combo.n === 2) {
+    if (maxOppCount < 2) return true;
+    const byR = {};
+    for (const c of unseen) { (byR[c.r] = byR[c.r] || []).push(c.s); }
+    for (const rStr in byR) {
+      const ss = byR[rStr];
+      if (ss.length >= 2) {
+        const top = Math.max(...ss);
+        if ((+rStr) * 4 + top > combo.key) return false;
+      }
+    }
+    return true;
+  }
+  if (combo.n === 5) {
+    if (maxOppCount < 5) return true;
+    if (combo.cat >= 4) return true;
+    if (combo.cat === 3) {
+      const byR = {};
+      for (const c of unseen) byR[c.r] = (byR[c.r] || 0) + 1;
+      for (const rStr in byR) if (byR[rStr] === 4 && (+rStr) > combo.key) return false;
+      return true;
+    }
+    return false;
+  }
+  return false;
+}
+
+function btDecompose(hand, unseen, maxOppCount) {
+  const h = btSortRank(hand);
+  const L = h.length;
+  if (L === 0) return { turns: 0, score: 0, groups: [] };
+
+  function evalSmall(cards) {
+    const m = new Map();
+    for (const c of cards) {
+      if (!m.has(c.r)) m.set(c.r, []);
+      m.get(c.r).push(c);
+    }
+    const groups = [];
+    let score = 0;
+    for (const [r, cs] of m.entries()) {
+      const arr = cs.slice().sort((a, b) => a.s - b.s);
+      if (arr.length === 4) {
+        groups.push([arr[0], arr[1]]);
+        groups.push([arr[2], arr[3]]);
+      } else if (arr.length === 3) {
+        groups.push([arr[0], arr[1]]);
+        groups.push([arr[2]]);
+      } else {
+        groups.push(arr);
+      }
+    }
+    for (const g of groups) {
+      const cl = btClassify(g);
+      const boss = unseen ? btIsBoss(cl, unseen, maxOppCount) : (cl.n === 1 ? g[0].r === 15 : g[0].r >= 14);
+      score += 100;
+      if (boss) score -= 45;
+      else if (cl.n === 1) score += Math.max(0, 14 - g[0].r) * 2.2;
+      else if (cl.n === 2) score += Math.max(0, 14 - g[0].r) * 1.4 - 8;
+    }
+    return { turns: groups.length, score, groups };
+  }
+
+  let best = evalSmall(h);
+  if (L < 5) return best;
+
+  const fiveMoves = btCombos(h, 5);
+  if (!fiveMoves.length) return best;
+
+  const seenSig = new Set();
+  const cands = [];
+  for (const cb of fiveMoves) {
+    const cl = btClassify(cb);
+    const sig = cl.type + ':' + cl.key + ':' + cb.map(c => c.r).join(',');
+    if (seenSig.has(sig)) continue;
+    seenSig.add(sig);
+    cands.push({ cb, cl });
+  }
+  cands.sort((a, b) => (b.cl.cat - a.cl.cat) || (a.cl.key - b.cl.key));
+  const topCands = cands.slice(0, 28);
+
+  for (let i = 0; i < topCands.length; i++) {
+    const { cb, cl } = topCands[i];
+    const used = new Set(cb.map(btKey));
+    const rem = h.filter(c => !used.has(btKey(c)));
+    const sub = evalSmall(rem);
+    const boss5 = unseen ? btIsBoss(cl, unseen, maxOppCount) : (cl.cat >= 3);
+    const s1 = sub.score + 90 - (boss5 ? 45 : 0) - cl.cat * 6;
+    if (s1 < best.score) best = { turns: sub.turns + 1, score: s1, groups: [cb, ...sub.groups] };
+    if (rem.length >= 5) {
+      for (let j = i + 1; j < topCands.length; j++) {
+        const c2 = topCands[j];
+        if (c2.cb.some(c => used.has(btKey(c)))) continue;
+        const used2 = new Set([...used, ...c2.cb.map(btKey)]);
+        const rem2 = h.filter(c => !used2.has(btKey(c)));
+        const sub2 = evalSmall(rem2);
+        const s2 = sub2.score + 180 - (cl.cat + c2.cl.cat) * 6;
+        if (s2 < best.score) best = { turns: sub2.turns + 2, score: s2, groups: [cb, c2.cb, ...sub2.groups] };
+      }
+    }
+  }
+  return best;
+}
+
+function btSplitPenalty(hand, cards) {
+  const byR = {};
+  for (const c of hand) byR[c.r] = (byR[c.r] || 0) + 1;
+  let pen = 0;
+  if (cards.length === 1) {
+    const cnt = byR[cards[0].r];
+    if (cnt === 2) pen += 45;
+    else if (cnt === 3) pen += 55;
+    else if (cnt === 4) pen += 80;
+  } else if (cards.length === 2) {
+    const cnt = byR[cards[0].r];
+    if (cnt === 3) pen += 20;
+    else if (cnt === 4) pen += 45;
+  }
+  return pen;
+}
+
 function btAIChoose(p) {
   const moves = btLegalMoves(p);
   if (!moves.length) return null;
   const hand = BT.hands[p];
-  // 能一次出完就出完
+  const level = BT.level || 'normal';
+
   const fin = moves.find(m => m.cards.length === hand.length);
   if (fin) return fin;
-  if (!BT.table) {
-    // 自由出牌：別人快出完時出小單張以外，優先出多張
-    const danger = [0, 1, 2, 3].some(i => i !== p && BT.hands[i].length <= 2);
-    if (danger) {
-      const multi = moves.filter(m => m.cards.length > 1);
-      if (multi.length) return multi[multi.length - 1];
-      return moves[moves.length - 1];
+
+  const oppCounts = [0, 1, 2, 3].filter(i => i !== p).map(i => BT.hands[i].length);
+  const minOpp = Math.min(...oppCounts);
+  const maxOpp = Math.max(...oppCounts);
+  const nextCount = BT.hands[(p + 1) % 4].length;
+  const unseen = (level === 'easy') ? null : btUnseenCards(hand);
+  const baseDec = btDecompose(hand, unseen, maxOpp);
+
+  if (!BT.table && level !== 'easy' && baseDec.turns === 2) {
+    for (const g of baseDec.groups) {
+      const cl = btClassify(g);
+      if (cl && btIsBoss(cl, unseen, maxOpp)) {
+        const match = moves.find(m => m.cards.length === g.length && m.cards.every((c, idx) => btKey(c) === btKey(g[idx])));
+        if (match) return match;
+      }
     }
-    const multi = moves.filter(m => m.cards.length === 5);
-    if (multi.length && Math.random() < 0.7) return multi[0];
-    const pairs = moves.filter(m => m.cards.length === 2);
-    const singles = moves.filter(m => m.cards.length === 1);
-    if (pairs.length && singles.length && Math.random() < 0.4) return pairs[0];
-    return singles.length ? singles[0] : moves[0];
   }
-  // 跟牌：出最小能壓的；若最小的用到 2 而對方還很多牌，有時保留
-  const m = moves[0];
-  return m;
+
+  function evalMove(m) {
+    const keys = new Set(m.cards.map(btKey));
+    const rem = hand.filter(c => !keys.has(btKey(c)));
+    const dec = btDecompose(rem, unseen, maxOpp);
+    const splitPen = btSplitPenalty(hand, m.cards);
+    const boss = unseen ? btIsBoss(m.combo, unseen, maxOpp) : (m.combo.n === 1 ? m.cards[0].r === 15 : m.combo.n === 2 ? m.cards[0].r === 15 : m.combo.cat >= 3);
+    const hasTwo = m.cards.some(c => c.r === 15);
+    const hasAce = m.cards.some(c => c.r === 14);
+    const maxR = Math.max(...m.cards.map(c => c.r));
+
+    let sc = (baseDec.score - dec.score) - splitPen;
+
+    if (!BT.table) {
+      sc += m.cards.length * 10;
+      if (m.combo.n === 5) sc += 22 - m.combo.cat * 5;
+      if (rem.length > 2) {
+        if (hasTwo) sc -= 55;
+        else if (hasAce) sc -= 22;
+        else sc += (14 - maxR) * 2.5;
+      }
+      if (nextCount === 1) {
+        if (m.combo.n === 1) { sc -= 80; sc += m.combo.key * 1.5; }
+        else sc += 40;
+      } else if (minOpp === 1 && m.combo.n === 1) {
+        sc -= 35; sc += m.combo.key * 0.8;
+      } else if (minOpp === 2 && m.combo.n === 2 && !boss) {
+        sc -= 25; sc += m.combo.key * 0.5;
+      }
+      if (level !== 'easy' && dec.turns === 1 && boss) sc += 90;
+    } else {
+      const urgency = minOpp <= 1 ? 140 : (minOpp === 2 ? 75 : (minOpp <= 4 ? 25 : 0));
+      let spendCost = 0;
+      if (m.combo.n === 1) {
+        if (hasTwo) spendCost = minOpp >= 6 ? 75 : (minOpp >= 4 ? 35 : 0);
+        else if (hasAce) spendCost = minOpp >= 7 ? 32 : 10;
+        else spendCost = Math.max(0, maxR - 8) * 3;
+      } else if (m.combo.n === 2) {
+        if (hasTwo) spendCost = minOpp >= 5 ? 85 : 25;
+        else if (hasAce) spendCost = minOpp >= 6 ? 40 : 12;
+        else spendCost = Math.max(0, maxR - 8) * 3;
+      } else if (m.combo.n === 5) {
+        spendCost = m.combo.cat * 18;
+      }
+      const leadBonus = boss ? (dec.turns <= 3 ? 65 : 25) : 0;
+      sc += urgency + leadBonus - spendCost - m.combo.key * 0.35;
+      if (minOpp <= 2 && BT.table.combo.n === minOpp) sc += m.combo.key * 0.9;
+    }
+    return sc;
+  }
+
+  const scored = moves.map(m => ({ m, sc: evalMove(m) }));
+  scored.sort((a, b) => b.sc - a.sc);
+
+  let passScore = -Infinity;
+  if (BT.table) {
+    passScore = (minOpp <= 1 && BT.table.combo.n === 1) ? -80
+              : (minOpp <= 2 && BT.table.combo.n <= 2) ? -30
+              : 15;
+    if (level !== 'easy' && BT.table.combo.n === 1 && BT.table.combo.key >= 13 * 4 && minOpp >= 4) passScore += 18;
+  }
+
+  if (level === 'hard' && (scored.length > 1 || BT.table)) {
+    const cands = scored.slice(0, 4).map(x => ({ m: x.m, baseSc: x.sc, wins: 0 }));
+    if (BT.table) cands.push({ m: null, baseSc: passScore, wins: 0 });
+    const spread = cands.length >= 2 ? Math.abs(cands[0].baseSc - cands[1].baseSc) : 999;
+    if (spread < 90 || hand.length <= 9) {
+      const trials = 14;
+      const oppIdx = [0, 1, 2, 3].filter(i => i !== p);
+      const oppLens = oppIdx.map(i => BT.hands[i].length);
+      const pool = btUnseenCards(hand);
+      const tStart = performance.now();
+
+      for (let t = 0; t < trials; t++) {
+        if (performance.now() - tStart > 160) break;
+        const deck = shuffle(pool.slice());
+        const simHands = [[], [], [], []];
+        simHands[p] = hand.slice();
+        let pos = 0;
+        for (let k = 0; k < 3; k++) {
+          simHands[oppIdx[k]] = deck.slice(pos, pos + oppLens[k]);
+          pos += oppLens[k];
+        }
+        for (const cand of cands) {
+          const sh = simHands.map(x => x.slice());
+          let table = BT.table ? { combo: BT.table.combo } : null;
+          let owner = BT.tableOwner;
+          let passes = BT.passes;
+          let turn = p;
+          if (cand.m) {
+            const ks = new Set(cand.m.cards.map(btKey));
+            sh[p] = sh[p].filter(x => !ks.has(btKey(x)));
+            table = { combo: cand.m.combo }; owner = p; passes = 0;
+            if (sh[p].length === 0) { cand.wins += 1; continue; }
+            turn = (p + 1) % 4;
+          } else {
+            passes++;
+            if (passes >= 3) { table = null; passes = 0; turn = owner; }
+            else turn = (p + 1) % 4;
+          }
+          let winner = -1;
+          for (let step = 0; step < 40; step++) {
+            const hCur = sh[turn];
+            const tbl = table ? table.combo : null;
+            let chosen = null;
+            const sH = btSortRank(hCur);
+            if (!tbl) {
+              if (sH.length >= 2 && sH[0].r === sH[1].r) chosen = { cards: [sH[0], sH[1]], combo: btClassify([sH[0], sH[1]]) };
+              else chosen = { cards: [sH[0]], combo: btClassify([sH[0]]) };
+            } else if (tbl.n === 1) {
+              for (const x of sH) if (btKey(x) > tbl.key) { chosen = { cards: [x], combo: { type: 'single', n: 1, key: btKey(x) } }; break; }
+            } else if (tbl.n === 2) {
+              for (let a = 0; a < sH.length - 1; a++) {
+                if (sH[a].r === sH[a + 1].r && btKey(sH[a + 1]) > tbl.key) {
+                  chosen = { cards: [sH[a], sH[a + 1]], combo: { type: 'pair', n: 2, key: btKey(sH[a + 1]) } }; break;
+                }
+              }
+            }
+            if (chosen) {
+              const ks = new Set(chosen.cards.map(btKey));
+              sh[turn] = hCur.filter(x => !ks.has(btKey(x)));
+              table = { combo: chosen.combo }; owner = turn; passes = 0;
+              if (sh[turn].length === 0) { winner = turn; break; }
+              turn = (turn + 1) % 4;
+            } else {
+              passes++;
+              if (passes >= 3) { table = null; passes = 0; turn = owner; }
+              else turn = (turn + 1) % 4;
+            }
+          }
+          if (winner === p) cand.wins += 1;
+          else if (winner === -1) {
+            const minO = Math.min(...oppIdx.map(i => sh[i].length));
+            if (sh[p].length < minO) cand.wins += 0.6;
+            else if (sh[p].length === minO) cand.wins += 0.3;
+          }
+        }
+      }
+      for (const c of cands) c.finalSc = c.baseSc + (c.wins / trials) * 110;
+      cands.sort((a, b) => b.finalSc - a.finalSc);
+      const bestSc = cands[0].finalSc;
+      const top = cands.filter(c => c.finalSc >= bestSc - 3);
+      return top[Math.floor(Math.random() * top.length)].m;
+    }
+  }
+
+  if (BT.table && passScore > scored[0].sc) return null;
+  const bestSc = scored[0].sc;
+  const top = scored.filter(x => x.sc >= bestSc - 2);
+  return top[Math.floor(Math.random() * top.length)].m;
 }
-function btAIStep() {
+function btAIStep(gen) {
   BT.timer = null;
+  if (gen !== undefined && gen !== BT.gen) return;
   if (BT.over || BT.turn === 0) return;
   const p = BT.turn;
   const m = btAIChoose(p);
+  if (BT.over || (gen !== undefined && gen !== BT.gen)) return;
   if (m) btDoPlay(p, m.cards);
   else if (BT.table) btDoPass(p);
   else {
-    // 不可能：自由出牌一定有牌可出。保險：出最小單張
     btDoPlay(p, [btSortRank(BT.hands[p])[0]]);
   }
 }
+initLevelRadio('bt-level', 'tedai.bt.level', 'normal', (lv, silent) => {
+  BT.level = lv;
+  if (!silent) sayOnly('大老二電腦難度：' + LEVEL_LABEL[lv]);
+});
 function btSelectedCards() {
   return BT.hands[0].filter(c => BT.selected.has(String(btKey(c))));
 }
@@ -1856,7 +2212,7 @@ const ST = {
   deck: [], me: [], ai: [], chips: [1000, 1000], pot: 0, street: 0,
   bet: [0, 0], curBet: 0, raises: 0, acted: [false, false], turn: 0,
   phase: 'idle', // idle | bet | over
-  allin: [false, false], dealer: 1, handNo: 0, result: ''
+  allin: [false, false], dealer: 1, handNo: 0, result: '', level: 'normal', oppAgg: 0, gen: 0, timer: null
 };
 const ST_ANTE = 20, ST_UNIT = 20, ST_MAX_RAISE = 3;
 function stDeck() {
@@ -1953,6 +2309,9 @@ function stPut(p, amt) {
   return amt;
 }
 function stNewHand(fixed) {
+  ST.gen++;
+  if (ST.timer) { clearTimeout(ST.timer); ST.timer = null; }
+  ST.oppAgg = 0;
   if (ST.chips[0] < ST_ANTE || ST.chips[1] < ST_ANTE) {
     ST.phase = 'over';
     announce('st', (ST.chips[0] < ST_ANTE ? '你的籌碼不夠底注了。' : '電腦的籌碼不夠底注了，你贏了全部籌碼！') + '按「重新開始」再玩。');
@@ -1982,7 +2341,7 @@ function stStartStreet() {
   else first = a.s > b.s ? 0 : 1;
   ST.turn = first;
   stRender();
-  if (first === 1) setTimeout(stAI, DELAY());
+  if (first === 1) { const g = ST.gen; if (ST.timer) clearTimeout(ST.timer); ST.timer = setTimeout(() => stAI(g), DELAY()); }
 }
 function stStreetName() { return '第 ' + ST.me.length + ' 張牌'; }
 function stNextStreet() {
@@ -2039,11 +2398,12 @@ function stAct(p, action) {
     const need = target - ST.bet[p];
     if (ST.chips[p] <= need) { return stAct(p, 'allin'); }
     stPut(p, need); ST.curBet = target; ST.raises++;
+    if (p === 0) ST.oppAgg++;
     txt = who + '加注，這輪下注變成 ' + ST.curBet;
     ST.acted[p] = true; ST.acted[other] = false;
   } else if (action === 'allin') {
     const x = stPut(p, ST.chips[p]);
-    if (ST.bet[p] > ST.curBet) { ST.curBet = ST.bet[p]; ST.raises++; ST.acted[other] = false; }
+    if (ST.bet[p] > ST.curBet) { ST.curBet = ST.bet[p]; ST.raises++; ST.acted[other] = false; if (p === 0) ST.oppAgg += 2; }
     txt = who + '全下 ' + x;
     ST.acted[p] = true;
   }
@@ -2068,43 +2428,141 @@ function stAct(p, action) {
   }
   stRender();
   if (ST.turn === 0) announce('st', txt + '。' + stListenText());
-  else { announce('st', txt + '。'); setTimeout(stAI, DELAY()); }
+  else { announce('st', txt + '。'); const g = ST.gen; if (ST.timer) clearTimeout(ST.timer); ST.timer = setTimeout(() => stAI(g), DELAY()); }
 }
+function stUnseenDeck() {
+  const seen = new Set();
+  for (const c of ST.ai) seen.add(c.r * 4 + c.s);
+  for (let i = 1; i < ST.me.length; i++) seen.add(ST.me[i].r * 4 + ST.me[i].s);
+  const d = [];
+  for (let r = 8; r <= 14; r++) for (let s = 0; s < 4; s++) {
+    if (!seen.has(r * 4 + s)) d.push({ r, s });
+  }
+  return d;
+}
+
+// Estimate AI win probability (0..1) using ONLY public info + AI's own cards
+function stEstimateEquity(level) {
+  const aiCards = ST.ai;
+  const oppUp = ST.me.slice(1); // NEVER read ST.me[0]!
+  const n = aiCards.length; // 2, 3, 4, or 5
+  const unseen = stUnseenDeck();
+  const oppAgg = ST.oppAgg || 0;
+
+  // Weight for how likely opponent holds hole card h given their aggression (hard level)
+  function holeWeight(h) {
+    if (level !== 'hard' || oppAgg <= 0) return 1;
+    const e = stEval([h].concat(oppUp));
+    const base = 1 + e.cat * (0.45 * Math.min(oppAgg, 3));
+    return base;
+  }
+
+  // Exact showdown evaluation on 5th street (at most 19 unseen cards)
+  if (n === 5) {
+    const myEval = stEval(aiCards);
+    let winW = 0, totW = 0;
+    for (let i = 0; i < unseen.length; i++) {
+      const h = unseen[i];
+      const w = holeWeight(h);
+      const cmp = stCompare(myEval, stEval([h].concat(oppUp)));
+      if (cmp > 0) winW += w;
+      else if (cmp === 0) winW += 0.5 * w;
+      totW += w;
+    }
+    return totW > 0 ? winW / totW : 0.5;
+  }
+
+  // Streets 2, 3, 4:
+  // easy: compare current cards only (no future street lookahead)
+  // normal: look ahead 1 street (to n+1 cards), 60 samples
+  // hard: simulate all the way to 5th street, 180 samples + opponent range weighting
+  const targetLen = level === 'easy' ? n : (level === 'normal' ? Math.min(5, n + 1) : 5);
+  const needPerSide = targetLen - n;
+
+  if (needPerSide === 0) {
+    // Exact over all unseen hole cards for current street!
+    const myEval = stEval(aiCards);
+    let win = 0;
+    for (let i = 0; i < unseen.length; i++) {
+      const cmp = stCompare(myEval, stEval([unseen[i]].concat(oppUp)));
+      if (cmp > 0) win += 1;
+      else if (cmp === 0) win += 0.5;
+    }
+    return unseen.length ? win / unseen.length : 0.5;
+  }
+
+  const samples = level === 'normal' ? 64 : 180;
+  let winW = 0, totW = 0;
+  const needTotal = 1 + needPerSide * 2;
+  const pool = unseen.slice();
+  const L = pool.length;
+
+  for (let t = 0; t < samples; t++) {
+    // Partial Fisher-Yates for needTotal cards
+    for (let k = 0; k < needTotal; k++) {
+      const j = k + Math.floor(Math.random() * (L - k));
+      const tmp = pool[k]; pool[k] = pool[j]; pool[j] = tmp;
+    }
+    const oppHole = pool[0];
+    const w = holeWeight(oppHole);
+    const aiSim = aiCards.slice();
+    const oppSim = [oppHole].concat(oppUp);
+    let idx = 1;
+    for (let k = 0; k < needPerSide; k++) {
+      aiSim.push(pool[idx++]);
+      oppSim.push(pool[idx++]);
+    }
+    const cmp = stCompare(stEval(aiSim), stEval(oppSim));
+    if (cmp > 0) winW += w;
+    else if (cmp === 0) winW += 0.5 * w;
+    totW += w;
+  }
+  return totW > 0 ? winW / totW : 0.5;
+}
+
 function stAIStrength() {
-  // 0~1 左右的強度估計
-  const cards = ST.ai;
-  const e = stEval(cards);
-  let s = e.cat * 0.12;
-  if (e.cat === 0) s += (e.tie[0] - 8) / 6 * 0.1;
-  if (e.cat === 1) s += (e.tie[0] - 8) / 6 * 0.1;
-  // 同花聽牌
-  const suits = {};
-  cards.forEach(c => suits[c.s] = (suits[c.s] || 0) + 1);
-  if (cards.length < 5 && Math.max(...Object.values(suits)) >= 3 && e.cat < 5) s += 0.08;
-  // 看對手明牌
-  const opp = stEval(ST.me.slice(1));
-  if (ST.me.length > 1 && opp.cat >= 1 && e.cat === 0) s -= 0.08;
-  return Math.max(0, Math.min(1, s + 0.1));
+  return stEstimateEquity(ST.level || 'normal');
 }
-function stAI() {
+
+function stAI(gen) {
+  ST.timer = null;
+  if (gen !== undefined && gen !== ST.gen) return;
   if (ST.phase !== 'bet' || ST.turn !== 1) return;
+  const level = ST.level || 'normal';
   const toCall = ST.curBet - ST.bet[1];
-  const s = stAIStrength();
-  const r = Math.random();
-  let action;
+  const eq = stEstimateEquity(level);
+  const canRaise = ST.raises < ST_MAX_RAISE && ST.chips[1] > toCall + ST_UNIT;
+  let action = 'call';
+
   if (toCall === 0) {
-    if (s > 0.45 && ST.raises < ST_MAX_RAISE && ST.chips[1] > ST_UNIT && r < 0.7) action = 'raise';
-    else action = 'call';
+    // Free check or value bet/raise
+    const raiseThresh = level === 'hard' ? 0.60 : (level === 'normal' ? 0.63 : 0.66);
+    if (eq >= raiseThresh && canRaise) action = 'raise';
+    else action = 'call'; // check
   } else {
     const potOdds = toCall / (ST.pot + toCall);
-    if (s < 0.15 && toCall >= 60 && r < 0.7) action = 'fold';
-    else if (s < potOdds * 0.5 && r < 0.5) action = 'fold';
-    else if (s > 0.6 && ST.raises < ST_MAX_RAISE && ST.chips[1] > toCall + ST_UNIT && r < 0.6) action = 'raise';
-    else action = 'call';
+    // Margin: require slightly better equity than raw pot odds for big bets
+    const margin = level === 'hard' ? 0.04 : (level === 'normal' ? 0.02 : 0.0);
+    const isBigBet = toCall >= ST_UNIT * 4 || toCall >= ST.chips[1] * 0.4;
+    const reqEq = potOdds + margin + (isBigBet ? 0.03 : 0);
+
+    if (eq < reqEq && eq < 0.85) {
+      action = 'fold';
+    } else if (eq >= 0.72 && canRaise && !isBigBet) {
+      action = 'raise';
+    } else if (eq >= 0.84 && canRaise) {
+      action = 'raise';
+    } else {
+      action = 'call';
+    }
     if (ST.chips[1] <= toCall && action !== 'fold') action = 'call';
   }
   stAct(1, action);
 }
+initLevelRadio('st-level', 'tedai.st.level', 'normal', (lv, silent) => {
+  ST.level = lv;
+  if (!silent) sayOnly('梭哈電腦難度：' + LEVEL_LABEL[lv]);
+});
 function stPlayer(action) {
   if (ST.phase !== 'bet') { announce('st', '這一局結束了，按「下一局」。'); return; }
   if (ST.turn !== 0) { announce('st', '還沒輪到你，請等電腦。'); return; }
@@ -2127,7 +2585,7 @@ stRender();
    ===================================================================== */
 const GO = {
   n: 9, b: [], turn: 1, caps: [0, 0], // caps[1]=黑提白, caps[2]=白提黑
-  last: -1, ko: -1, passes: 0, over: false, hist: [], cur: 0, level: 'normal', result: ''
+  last: -1, ko: -1, passes: 0, over: false, hist: [], cur: 0, level: 'normal', result: '', thinking: false, gen: 0, aiTimer: null, thinkTimer: null, worker: null
 };
 const GO_LETTERS = 'ABCDEFGHIJKLM';
 function goIdx(x, y) { return y * GO.n + x; }
@@ -2268,7 +2726,15 @@ function goRender() {
   });
   goUpdateTab();
 }
+function goCancelAI() {
+  GO.gen++;
+  if (GO.aiTimer) { clearTimeout(GO.aiTimer); GO.aiTimer = null; }
+  if (GO.thinkTimer) { clearTimeout(GO.thinkTimer); GO.thinkTimer = null; }
+  if (GO.worker) { try { GO.worker.terminate(); } catch (e) {} GO.worker = null; }
+  GO.thinking = false;
+}
 function goNew(n) {
+  goCancelAI();
   if (n) GO.n = n;
   GO.b = new Array(GO.n * GO.n).fill(0);
   GO.turn = 1; GO.caps = [0, 0]; GO.last = -1; GO.ko = -1; GO.passes = 0; GO.over = false; GO.result = '';
@@ -2319,7 +2785,9 @@ function goPlayerMove(i) {
   const t = goAfterMoveText(i, 1, r);
   announce('go', t + '。');
   GO.thinking = true;
-  setTimeout(goAI, DELAY());
+  const g = GO.gen;
+  if (GO.aiTimer) clearTimeout(GO.aiTimer);
+  GO.aiTimer = setTimeout(() => goAI(g), DELAY());
 }
 function goPass(color) {
   GO.passes++; GO.ko = -1; GO.turn = 3 - color;
@@ -2379,75 +2847,466 @@ function goIsEye(b, i, color) {
   const edge = diag.length < 4;
   return edge ? bad === 0 : bad <= 1;
 }
-function goAIChoose() {
-  const moves = goLegalMoves(2);
-  if (!moves.length) return -1;
-  const total = GO.b.length;
-  const filled = GO.b.filter(v => v).length;
-  const cand = [];
-  for (const m of moves) {
-    const i = m.i, nb = m.r.b;
-    let sc = 0;
-    const own = goGroup(nb, i);
-    sc += m.r.captured.length * 60;
-    // 自己剩 1 氣又沒提到子，不好
-    if (own.libs.size === 1 && m.r.captured.length === 0) sc -= 45;
-    sc += Math.min(own.libs.size, 4) * 2;
-    // 救自己被叫吃的棋
-    const beforeMine = goAtariText(GO.b, 2);
-    const afterMine = goAtariText(nb, 2);
-    if (afterMine.length < beforeMine.length) sc += 35 * (beforeMine.length - afterMine.length);
-    // 叫吃對方
-    const beforeOpp = goAtariText(GO.b, 1);
-    const afterOpp = goAtariText(nb, 1);
-    if (afterOpp.length > beforeOpp.length && !m.r.captured.length) sc += 14;
-    // 不填自己的眼
-    if (goIsEye(GO.b, i, 2)) sc -= 80;
-    // 不填對方的眼（通常沒用）
-    if (goIsEye(GO.b, i, 1) && filled < total * 0.75) sc -= 10;
-    const [x, y] = goXY(i);
-    const edgeDist = Math.min(x, y, GO.n - 1 - x, GO.n - 1 - y);
-    if (filled < total * 0.35) {
-      if (edgeDist === 0) sc -= 8;
-      else if (edgeDist === 1) sc -= 3;
-      else if (edgeDist === 2 || edgeDist === 3) sc += 5;
-      // 靠近已有棋子
-      const near = goNeighbors(i).filter(k => GO.b[k] !== 0).length;
-      sc -= near * 1.5;
-    } else {
-      // 接近對方棋子，爭取地盤接觸
-      const adjOpp = goNeighbors(i).filter(k => GO.b[k] === 1).length;
-      sc += adjOpp * 2;
-      if (edgeDist === 0) sc -= 3;
-    }
-    // 對方下一步能提掉這串就扣分
-    cand.push({ i, sc });
+function goBuildEngine() {
+
+// Fast Go AI engine (9x9 and 13x13, pure JS, works in Worker or main thread)
+function goMakeTables(n) {
+  const N2 = n * n;
+  const nbrs = new Array(N2);
+  const diags = new Array(N2);
+  for (let i = 0; i < N2; i++) {
+    const x = i % n, y = (i / n) | 0;
+    const nb = [];
+    if (x > 0) nb.push(i - 1);
+    if (x < n - 1) nb.push(i + 1);
+    if (y > 0) nb.push(i - n);
+    if (y < n - 1) nb.push(i + n);
+    nbrs[i] = nb;
+    const dg = [];
+    if (x > 0 && y > 0) dg.push(i - n - 1);
+    if (x < n - 1 && y > 0) dg.push(i - n + 1);
+    if (x > 0 && y < n - 1) dg.push(i + n - 1);
+    if (x < n - 1 && y < n - 1) dg.push(i + n + 1);
+    diags[i] = dg;
   }
-  cand.sort((a, b) => b.sc - a.sc);
-  // 如果最好的也很差，而且盤面接近結束，就虛手
-  if (cand[0].sc <= -40 && filled > total * 0.5) return -1;
-  if (GO.level === 'easy') {
-    const pool = cand.filter(c => c.sc > cand[0].sc - 25).slice(0, 8);
-    return pool[Math.floor(Math.random() * pool.length)].i;
-  }
-  const top = cand.filter(c => c.sc >= cand[0].sc - 1);
-  return top[Math.floor(Math.random() * top.length)].i;
+  return { n, N2, nbrs, diags };
 }
-function goAI() {
-  GO.thinking = false;
-  if (GO.over || GO.turn !== 2) return;
-  const i = goAIChoose();
-  if (i < 0) {
-    goPass(2);
-    if (GO.passes >= 2) { goRender(); goEndByPass(); return; }
-    goRender();
-    announce('go', '電腦虛手。輪到你。');
-    return;
+
+function goFastGroup(b, start, T) {
+  const c = b[start];
+  const seen = new Uint8Array(T.N2);
+  const stones = [start];
+  seen[start] = 1;
+  const libs = [];
+  const libSeen = new Uint8Array(T.N2);
+  let head = 0;
+  while (head < stones.length) {
+    const k = stones[head++];
+    const nb = T.nbrs[k];
+    for (let j = 0; j < nb.length; j++) {
+      const m = nb[j];
+      const v = b[m];
+      if (v === 0) {
+        if (!libSeen[m]) { libSeen[m] = 1; libs.push(m); }
+      } else if (v === c && !seen[m]) {
+        seen[m] = 1;
+        stones.push(m);
+      }
+    }
   }
-  const r = goPlace(i, 2);
-  sfx.stone(); if (r.captured.length) sfx.capture();
-  goRender();
-  announce('go', goAfterMoveText(i, 2, r) + '。輪到你。');
+  return { stones, libs };
+}
+
+function goFastTry(b, i, color, ko, T) {
+  if (b[i] !== 0 || i === ko) return null;
+  const nb = new Uint8Array(b);
+  nb[i] = color;
+  const opp = 3 - color;
+  let capCount = 0, capOne = -1;
+  const adj = T.nbrs[i];
+  for (let j = 0; j < adj.length; j++) {
+    const k = adj[j];
+    if (nb[k] === opp) {
+      const g = goFastGroup(nb, k, T);
+      if (g.libs.length === 0) {
+        for (let s = 0; s < g.stones.length; s++) nb[g.stones[s]] = 0;
+        capCount += g.stones.length;
+        if (g.stones.length === 1) capOne = g.stones[0];
+      }
+    }
+  }
+  const own = goFastGroup(nb, i, T);
+  if (own.libs.length === 0) return null; // suicide
+  let newKo = -1;
+  if (capCount === 1 && own.stones.length === 1 && own.libs.length === 1) newKo = capOne;
+  return { b: nb, capCount, ko: newKo, ownLibs: own.libs.length, ownSize: own.stones.length };
+}
+
+function goFastIsEye(b, i, color, T) {
+  const nb = T.nbrs[i];
+  for (let j = 0; j < nb.length; j++) if (b[nb[j]] !== color) return false;
+  const dg = T.diags[i];
+  const opp = 3 - color;
+  let bad = 0;
+  for (let j = 0; j < dg.length; j++) if (b[dg[j]] === opp) bad++;
+  return dg.length < 4 ? bad === 0 : bad <= 1;
+}
+
+// Check if empty point i is inside an enclosed region touching ONLY own color (settled own territory)
+function goIsPureOwnTerritory(b, i, color, T) {
+  if (b[i] !== 0) return false;
+  const opp = 3 - color;
+  let oppExists = false;
+  for (let j = 0; j < T.N2; j++) if (b[j] === opp) { oppExists = true; break; }
+  if (!oppExists) return false;
+  const seen = new Uint8Array(T.N2);
+  const stack = [i];
+  seen[i] = 1;
+  let hasOwn = false;
+  while (stack.length) {
+    const k = stack.pop();
+    const nb = T.nbrs[k];
+    for (let j = 0; j < nb.length; j++) {
+      const m = nb[j];
+      const v = b[m];
+      if (v === opp) return false;
+      if (v === color) hasOwn = true;
+      else if (v === 0 && !seen[m]) { seen[m] = 1; stack.push(m); }
+    }
+  }
+  return hasOwn;
+}
+
+// Chinese area score from color's perspective (positive = color leads; white gets +6.5 komi)
+function goFastScore(b, color, T) {
+  let bs = 0, ws = 0;
+  const seen = new Uint8Array(T.N2);
+  for (let i = 0; i < T.N2; i++) {
+    if (b[i] === 1) bs++;
+    else if (b[i] === 2) ws++;
+    else if (!seen[i]) {
+      const stack = [i];
+      seen[i] = 1;
+      let cnt = 0, touchB = false, touchW = false;
+      while (stack.length) {
+        const k = stack.pop(); cnt++;
+        const nb = T.nbrs[k];
+        for (let j = 0; j < nb.length; j++) {
+          const m = nb[j], v = b[m];
+          if (v === 0) { if (!seen[m]) { seen[m] = 1; stack.push(m); } }
+          else if (v === 1) touchB = true;
+          else touchW = true;
+        }
+      }
+      if (touchB && !touchW) bs += cnt;
+      else if (touchW && !touchB) ws += cnt;
+    }
+  }
+  const diff = (ws + 6.5) - bs; // positive = white leads
+  return color === 2 ? diff : -diff;
+}
+
+function goFindAtariMap(b, color, T) {
+  // Returns Map: libertySquare -> total stones in atari sharing that liberty
+  const seen = new Uint8Array(T.N2);
+  const libMap = new Map();
+  for (let i = 0; i < T.N2; i++) {
+    if (b[i] === color && !seen[i]) {
+      const g = goFastGroup(b, i, T);
+      for (let s = 0; s < g.stones.length; s++) seen[g.stones[s]] = 1;
+      if (g.libs.length === 1) {
+        const l = g.libs[0];
+        libMap.set(l, (libMap.get(l) || 0) + g.stones.length);
+      }
+    }
+  }
+  return libMap;
+}
+
+function goFastPlayout(startB, startColor, startKo, aiColor, T, maxSteps) {
+  let b = new Uint8Array(startB);
+  let color = startColor;
+  let ko = startKo;
+  let passes = 0;
+  let last = -1;
+  const emptyList = [];
+  for (let i = 0; i < T.N2; i++) if (b[i] === 0) emptyList.push(i);
+
+  for (let step = 0; step < maxSteps; step++) {
+    const opp = 3 - color;
+    let moved = false;
+
+    // 1. Fast local tactical check around last move (save atari or capture)
+    if (last >= 0) {
+      const nb = T.nbrs[last];
+      for (let j = 0; j < nb.length; j++) {
+        const k = nb[j];
+        if (b[k] === color || b[k] === opp) {
+          const g = goFastGroup(b, k, T);
+          if (g.libs.length === 1) {
+            const p = g.libs[0];
+            if (p !== ko && !goFastIsEye(b, p, color, T)) {
+              const r = goFastTry(b, p, color, ko, T);
+              if (r && (r.capCount > 0 || r.ownLibs >= 2)) {
+                b = r.b; ko = r.ko; last = p; passes = 0; moved = true; break;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // 2. Otherwise pick random sensible legal move (not eye, prefer >= 2 liberties)
+    if (!moved) {
+      const L = emptyList.length;
+      const startIdx = Math.floor(Math.random() * Math.max(1, L));
+      let fallback = -1;
+      for (let off = 0; off < L; off++) {
+        const idx = (startIdx + off) % L;
+        const p = emptyList[idx];
+        if (b[p] !== 0 || p === ko || goFastIsEye(b, p, color, T)) continue;
+        const r = goFastTry(b, p, color, ko, T);
+        if (!r) continue;
+        if (r.capCount > 0 || r.ownLibs >= 2) {
+          b = r.b; ko = r.ko; last = p; passes = 0; moved = true; break;
+        } else if (fallback < 0) {
+          fallback = p;
+        }
+      }
+      if (!moved && fallback >= 0) {
+        const r = goFastTry(b, fallback, color, ko, T);
+        if (r) { b = r.b; ko = r.ko; last = fallback; passes = 0; moved = true; }
+      }
+    }
+
+    if (!moved) {
+      passes++;
+      ko = -1;
+      last = -1;
+      if (passes >= 2) break;
+    }
+    color = opp;
+  }
+  const diff = goFastScore(b, aiColor, T); return 0.5 + 0.5 * Math.tanh(diff / 14);
+}
+
+function goSearchBest(boardArr, n, color, ko, lastMove, passes, level) {
+  const T = goMakeTables(n);
+  const b = new Uint8Array(boardArr);
+  const opp = 3 - color;
+  const t0 = performance.now();
+
+  const cfg = level === 'easy'
+    ? { timeMs: 260, maxPlayouts: 24, maxCands: 10, playSteps: n === 9 ? 45 : 70 }
+    : level === 'hard'
+      ? { timeMs: 1400, maxPlayouts: n === 9 ? 360 : 180, maxCands: 24, playSteps: n === 9 ? 75 : 115 }
+      : { timeMs: 750, maxPlayouts: n === 9 ? 130 : 75, maxCands: 18, playSteps: n === 9 ? 60 : 90 };
+
+  let filled = 0;
+  for (let i = 0; i < T.N2; i++) if (b[i] !== 0) filled++;
+
+  const myAtari = goFindAtariMap(b, color, T);
+  const oppAtari = goFindAtariMap(b, opp, T);
+
+  const cands = [];
+  for (let i = 0; i < T.N2; i++) {
+    if (b[i] !== 0 || i === ko) continue;
+    if (goFastIsEye(b, i, color, T)) continue;
+    const isUrgentRescue = myAtari.has(i);
+    if (!isUrgentRescue && goIsPureOwnTerritory(b, i, color, T)) continue;
+
+    const r = goFastTry(b, i, color, ko, T);
+    if (!r) continue;
+
+    let sc = 0;
+    // Captures
+    if (r.capCount > 0) sc += 55 + r.capCount * 35;
+    // Rescue own group in atari
+    if (isUrgentRescue) {
+      const savedSize = myAtari.get(i);
+      if (r.ownLibs >= 2 || r.capCount > 0) sc += 48 + savedSize * 22;
+      else sc -= 25; // rescuing into 1 liberty is pointless suicide
+    }
+    // Self-atari penalty
+    if (r.ownLibs === 1 && r.capCount === 0) {
+      sc -= 48 + r.ownSize * 18;
+    } else {
+      sc += Math.min(r.ownLibs, 4) * 3;
+    }
+    // Put opponent in atari
+    const nb = T.nbrs[i];
+    let adjOwn = 0, adjOpp = 0;
+    for (let j = 0; j < nb.length; j++) {
+      const k = nb[j];
+      if (r.b[k] === opp) {
+        adjOpp++;
+        const g = goFastGroup(r.b, k, T);
+        if (g.libs.length === 1) sc += 16 + g.stones.length * 10;
+      } else if (b[k] === color) {
+        adjOwn++;
+      }
+    }
+    // Avoid filling opponent's true eye unless capturing
+    if (r.capCount === 0 && goFastIsEye(b, i, opp, T)) sc -= 35;
+
+    // Positional / shape heuristics
+    const x = i % n, y = (i / n) | 0;
+    const edgeDist = Math.min(x, y, n - 1 - x, n - 1 - y);
+    if (filled < T.N2 * 0.25) {
+      // Opening: prefer 3rd/4th line (on 9x9: edgeDist 2; on 13x13: edgeDist 2 or 3)
+      if (edgeDist === 0) sc -= 18;
+      else if (edgeDist === 1) sc -= 5;
+      else if (edgeDist === 2) sc += 14;
+      else if (edgeDist === 3 && n >= 13) sc += 12;
+      else if (edgeDist >= 3 && n === 9) sc += 8;
+      // Avoid crowding own stones in opening
+      if (adjOwn >= 2 && adjOpp === 0) sc -= 6;
+    } else {
+      if (edgeDist === 0 && adjOpp === 0) sc -= 6;
+      if (adjOpp > 0) sc += 6 + adjOpp * 2;
+      // Diagonal connection bonus
+      const dg = T.diags[i];
+      let dOwn = 0, dOpp = 0;
+      for (let j = 0; j < dg.length; j++) {
+        if (b[dg[j]] === color) dOwn++;
+        else if (b[dg[j]] === opp) dOpp++;
+      }
+      if (dOwn > 0 && dOpp > 0) sc += 5;
+    }
+
+    // Local response bonus near opponent's last move
+    if (lastMove >= 0) {
+      const lx = lastMove % n, ly = (lastMove / n) | 0;
+      const dist = Math.abs(x - lx) + Math.abs(y - ly);
+      if (dist === 1) sc += 9;
+      else if (dist === 2) sc += 6;
+      else if (dist === 3) sc += 2;
+    }
+
+    cands.push({ i, r, prior: sc, visits: 0, wins: 0 });
+  }
+
+  // If no sensible candidate moves remain -> PASS
+  if (!cands.length) return { move: -1, playouts: 0, ms: +(performance.now() - t0).toFixed(1) };
+
+  cands.sort((a, c) => c.prior - a.prior);
+
+  // If opponent just passed and we are already winning and best tactical prior is low -> PASS
+  const curScore = goFastScore(b, color, T);
+  if (passes >= 1 && curScore > 0 && cands[0].prior < 18) {
+    return { move: -1, playouts: 0, ms: +(performance.now() - t0).toFixed(1) };
+  }
+  // If best move is terrible (e.g. only self-atari / filling enemy eye left) and board > 45% full -> PASS
+  if (cands[0].prior <= -25 && filled > T.N2 * 0.45) {
+    return { move: -1, playouts: 0, ms: +(performance.now() - t0).toFixed(1) };
+  }
+
+  // Keep top candidates for MCTS playouts
+  const topCands = cands.slice(0, cfg.maxCands);
+  const deadline = t0 + cfg.timeMs;
+
+  // Give prior-based pseudo-visits so UCB1 focuses on sensible moves first
+  const maxP = topCands[0].prior;
+  const minP = topCands[topCands.length - 1].prior;
+  const span = Math.max(1, maxP - minP);
+
+  let totalPlayouts = 0;
+  // First: 1 playout per top candidate (up to budget)
+  for (let k = 0; k < topCands.length && totalPlayouts < cfg.maxPlayouts; k++) {
+    if (performance.now() >= deadline) break;
+    const c = topCands[k];
+    c.wins += goFastPlayout(c.r.b, opp, c.r.ko, color, T, cfg.playSteps);
+    c.visits++;
+    totalPlayouts++;
+  }
+
+  // UCB1 loop with prior bias
+  const C_EXP = 0.75;
+  while (totalPlayouts < cfg.maxPlayouts && performance.now() < deadline) {
+    let bestIdx = 0, bestUcb = -1e9;
+    const logN = Math.log(totalPlayouts + 1);
+    for (let k = 0; k < topCands.length; k++) {
+      const c = topCands[k];
+      const priorNorm = (c.prior - minP) / span; // 0..1
+      const wr = c.visits > 0 ? c.wins / c.visits : 0.5;
+      const ucb = wr + C_EXP * Math.sqrt(logN / (c.visits + 1)) + priorNorm * (2.2 / (c.visits + 2));
+      if (ucb > bestUcb) { bestUcb = ucb; bestIdx = k; }
+    }
+    const chosen = topCands[bestIdx];
+    chosen.wins += goFastPlayout(chosen.r.b, opp, chosen.r.ko, color, T, cfg.playSteps);
+    chosen.visits++;
+    totalPlayouts++;
+  }
+
+  // Final selection: combine MCTS winrate + strong tactical prior (so easy never blunders captures/rescues)
+  const priorWeight = level === 'easy' ? 0.35 : (level === 'normal' ? 0.18 : 0.14);
+  for (const c of topCands) {
+    const wr = c.visits > 0 ? c.wins / c.visits : 0.5;
+    const priorNorm = (c.prior - minP) / span;
+    c.finalSc = wr * (1 - priorWeight) + priorNorm * priorWeight;
+  }
+  topCands.sort((a, c) => c.finalSc - a.finalSc);
+
+  // If opponent passed and even our best move doesn't clearly help when ahead, pass
+  if (passes >= 1 && curScore > 2 && topCands[0].prior < 25) {
+    return { move: -1, playouts: totalPlayouts, ms: +(performance.now() - t0).toFixed(1) };
+  }
+
+  const bestSc = topCands[0].finalSc;
+  const bestPool = topCands.filter(c => c.finalSc >= bestSc - 0.012);
+  const pick = bestPool[Math.floor(Math.random() * bestPool.length)];
+  return { move: pick.i, playouts: totalPlayouts, wr: +(pick.wins / Math.max(1, pick.visits)).toFixed(2), ms: +(performance.now() - t0).toFixed(1) };
+}
+
+  return { goSearchBest };
+}
+const GO_ENG = goBuildEngine();
+function goAIChoose() {
+  const res = GO_ENG.goSearchBest(GO.b, GO.n, 2, GO.ko, GO.last, GO.passes, GO.level || 'normal');
+  return res.move;
+}
+function goRunWorker(board, n, color, ko, lastMove, passes, level, gen, done) {
+  if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && !window.__NO_WORKER__) {
+    try {
+      const code = 'const _G = (' + goBuildEngine.toString() + ')();'
+        + 'self.onmessage = function(e){ const d = e.data; const r = _G.goSearchBest(d.b, d.n, d.color, d.ko, d.last, d.passes, d.level); self.postMessage({ gen: d.gen, move: r.move }); };';
+      const blob = new Blob([code], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const w = new Worker(url);
+      GO.worker = w;
+      w.onmessage = function (e) {
+        URL.revokeObjectURL(url);
+        try { w.terminate(); } catch (err) {}
+        if (GO.worker === w) GO.worker = null;
+        done(e.data && e.data.gen === gen ? e.data.move : -1, gen);
+      };
+      w.onerror = function () {
+        URL.revokeObjectURL(url);
+        try { w.terminate(); } catch (err) {}
+        if (GO.worker === w) GO.worker = null;
+        setTimeout(() => {
+          if (gen !== GO.gen) return;
+          const r = GO_ENG.goSearchBest(board, n, color, ko, lastMove, passes, level);
+          done(r.move, gen);
+        }, 16);
+      };
+      w.postMessage({ b: board, n, color, ko, last: lastMove, passes, level, gen });
+      return;
+    } catch (e) {}
+  }
+  setTimeout(() => {
+    if (gen !== GO.gen) return;
+    const r = GO_ENG.goSearchBest(board, n, color, ko, lastMove, passes, level);
+    done(r.move, gen);
+  }, 16);
+}
+function goAI(gen) {
+  GO.aiTimer = null;
+  if (gen !== undefined && gen !== GO.gen) { GO.thinking = false; return; }
+  if (GO.over || GO.turn !== 2 || GP.on) { GO.thinking = false; return; }
+  const curGen = GO.gen;
+  if (GO.thinkTimer) clearTimeout(GO.thinkTimer);
+  GO.thinkTimer = setTimeout(() => {
+    if (GO.thinking && GO.gen === curGen) liveSay('電腦思考中');
+  }, 250);
+  const snapB = GO.b.slice();
+  const snapN = GO.n, snapKo = GO.ko, snapLast = GO.last, snapPass = GO.passes, snapLv = GO.level || 'normal';
+  goRunWorker(snapB, snapN, 2, snapKo, snapLast, snapPass, snapLv, curGen, (i, g) => {
+    if (GO.thinkTimer) { clearTimeout(GO.thinkTimer); GO.thinkTimer = null; }
+    if (g !== GO.gen || GO.over || GO.turn !== 2 || GP.on) { GO.thinking = false; return; }
+    GO.thinking = false;
+    if (i < 0) {
+      goPass(2);
+      if (GO.passes >= 2) { goRender(); goEndByPass(); return; }
+      goRender();
+      announce('go', '電腦虛手。輪到你。');
+      return;
+    }
+    const r = goPlace(i, 2);
+    sfx.stone(); if (r.captured.length) sfx.capture();
+    goRender();
+    announce('go', goAfterMoveText(i, 2, r) + '。輪到你。');
+  });
 }
 $('go-pass').addEventListener('click', () => {
   if (GO.over) { announce('go', '這一局結束了，按「開新局」。'); return; }
@@ -2456,11 +3315,14 @@ $('go-pass').addEventListener('click', () => {
   goPass(1);
   if (GO.passes >= 2) { goEndByPass(); return; }
   announce('go', '你虛手。');
-  setTimeout(goAI, DELAY());
+  GO.thinking = true;
+  const g = GO.gen;
+  if (GO.aiTimer) clearTimeout(GO.aiTimer);
+  GO.aiTimer = setTimeout(() => goAI(g), DELAY());
 });
 $('go-undo').addEventListener('click', () => {
-  if (GO.thinking) { announce('go', '電腦正在下，請稍等。'); return; }
   if (!GO.hist.length) { announce('go', '沒有可以悔的棋。'); return; }
+  goCancelAI();
   goRestore(GO.hist.pop());
   goRender();
   announce('go', '已悔棋，輪到你。');
@@ -2471,6 +3333,7 @@ $('go-score').addEventListener('click', () => {
 });
 $('go-resign').addEventListener('click', () => {
   if (GO.over) { announce('go', '這一局已經結束了。'); return; }
+  goCancelAI();
   GO.hist.push(goSnapshot());
   GO.over = true; GO.result = '你認輸，白棋勝。';
   announce('go', '你認輸，白棋勝。按「開新局」再玩。');
@@ -2478,7 +3341,10 @@ $('go-resign').addEventListener('click', () => {
 });
 $('go-new').addEventListener('click', () => goNew());
 $('go-size').addEventListener('change', (e) => goNew(+e.target.value));
-$('go-level').addEventListener('change', (e) => { GO.level = e.target.value; sayOnly('電腦程度：' + (GO.level === 'easy' ? '入門' : '一般')); });
+initLevelRadio('go-level', 'tedai.go.level', 'normal', (lv, silent) => {
+  GO.level = lv;
+  if (!silent) sayOnly('圍棋電腦難度：' + LEVEL_LABEL[lv]);
+});
 $('go-summary').addEventListener('click', () => {
   let bs = 0, ws = 0;
   GO.b.forEach(v => { if (v === 1) bs++; else if (v === 2) ws++; });
@@ -2508,7 +3374,7 @@ goNew(9);
 /* =====================================================================
    象棋（9 路 × 10 列，紅方在下，你執紅）
    ===================================================================== */
-const XQ = { b: [], turn: 'r', last: null, sel: -1, cur: 0, over: false, hist: [], level: 'normal', thinking: false, result: '' };
+const XQ = { b: [], turn: 'r', last: null, sel: -1, cur: 0, over: false, hist: [], posHist: [], level: 'normal', thinking: false, result: '', gen: 0, aiTimer: null, thinkTimer: null, worker: null };
 const XQ_NAME = { r: { K: '帥', A: '仕', B: '相', N: '傌', R: '俥', C: '炮', P: '兵' }, b: { K: '將', A: '士', B: '象', N: '馬', R: '車', C: '包', P: '卒' } };
 const XQ_VAL = { K: 10000, R: 900, C: 450, N: 400, B: 200, A: 200, P: 100 };
 function xqIdx(x, y) { return y * 9 + x; }
@@ -2747,9 +3613,17 @@ function xqRender() {
   });
   xqTab();
 }
+function xqCancelAI() {
+  XQ.gen++;
+  if (XQ.aiTimer) { clearTimeout(XQ.aiTimer); XQ.aiTimer = null; }
+  if (XQ.thinkTimer) { clearTimeout(XQ.thinkTimer); XQ.thinkTimer = null; }
+  if (XQ.worker) { try { XQ.worker.terminate(); } catch (e) {} XQ.worker = null; }
+  XQ.thinking = false;
+}
 function xqNew() {
-  XQ.b = xqStart(); XQ.turn = 'r'; XQ.last = null; XQ.sel = -1; XQ.legal = null; XQ.over = false; XQ.hist = []; XQ.result = '';
-  XQ.cur = xqIdx(4, 9); XQ.thinking = false;
+  xqCancelAI();
+  XQ.b = xqStart(); XQ.turn = 'r'; XQ.last = null; XQ.sel = -1; XQ.legal = null; XQ.over = false; XQ.hist = []; XQ.posHist = []; XQ.result = '';
+  XQ.cur = xqIdx(4, 9);
   xqBuild();
   announce('xq', '新的一局。你拿紅棋，先走。');
 }
@@ -2789,27 +3663,34 @@ function xqCheckEnd(sideToMove) {
 }
 function xqPlayerMove(from, to) {
   const txt = xqMoveText(XQ.b, from, to, 'r');
-  XQ.hist.push({ b: XQ.b.slice(), turn: XQ.turn, last: XQ.last, over: XQ.over, result: XQ.result });
+  XQ.hist.push({ b: XQ.b.slice(), turn: XQ.turn, last: XQ.last, over: XQ.over, result: XQ.result, posHist: XQ.posHist.slice() });
   const r = xqApply(XQ.b, from, to);
   XQ.b = r.b; XQ.last = { from, to, note: '你' + txt.replace('你走 ', '') }; XQ.sel = -1; XQ.legal = null; XQ.turn = 'b';
+  const hPair = xqComputeHash(XQ.b, 'b'); XQ.posHist.push(hPair[0] + ':' + hPair[1]);
   sfx.piece(); if (r.cap) sfx.capture();
   const end = xqCheckEnd('b');
   xqRender();
   if (XQ.over) { announce('xq', txt + '。' + end); sfx.win(); return; }
   announce('xq', txt + '。' + end);
   XQ.thinking = true;
-  setTimeout(xqAI, DELAY());
+  const g = XQ.gen;
+  if (XQ.aiTimer) clearTimeout(XQ.aiTimer);
+  XQ.aiTimer = setTimeout(() => xqAI(g), DELAY());
 }
 $('xq-undo').addEventListener('click', () => {
-  if (XQ.thinking) { announce('xq', '電腦正在想，請稍等。'); return; }
   if (!XQ.hist.length) { announce('xq', '沒有可以悔的棋。'); return; }
+  xqCancelAI();
   const s = XQ.hist.pop();
   XQ.b = s.b.slice(); XQ.turn = 'r'; XQ.last = s.last; XQ.over = false; XQ.result = ''; XQ.sel = -1; XQ.legal = null;
+  XQ.posHist = s.posHist ? s.posHist.slice() : [];
   xqRender();
   announce('xq', '已悔棋，輪到你。');
 });
 $('xq-new').addEventListener('click', () => xqNew());
-$('xq-level').addEventListener('change', (e) => { XQ.level = e.target.value; sayOnly('電腦程度：' + (XQ.level === 'easy' ? '入門' : '一般')); });
+initLevelRadio('xq-level', 'tedai.xq.level', 'normal', (lv, silent) => {
+  XQ.level = lv;
+  if (!silent) sayOnly('象棋電腦難度：' + LEVEL_LABEL[lv]);
+});
 $('xq-summary').addEventListener('click', () => {
   const cnt = { r: {}, b: {} };
   XQ.b.forEach(p => { if (p) { const s = xqSide(p); cnt[s][xqType(p)] = (cnt[s][xqType(p)] || 0) + 1; } });
@@ -2832,90 +3713,536 @@ $('xq-moves').addEventListener('click', () => {
   announce('xq', xqPieceName(p) + '，' + xqPos(i) + '，可以走 ' + lg.length + ' 個位置' + (lg.length ? '：' + lg.map(k => xqPos(k) + (XQ.b[k] ? '（' + xqPieceName(XQ.b[k]) + '）' : '')).join('、') : '') + '。');
 });
 
-/* 電腦：alpha-beta */
-function xqEvaluate(b) {
-  // 從黑方角度看，正數黑方好
+/* 電腦：迭代加深 + 靜止搜尋 + 位置分數表（背景計算） */
+function xqBuildEngine() {
+
+// Fast Xiangqi AI engine (pure JS, works in Worker or main thread)
+// Board: length-90 array of '' or 'K','A','B','N','R','C','P' (red, bottom y=9) / lowercase (black, top y=0)
+const XQ_PST = (function () {
+  // Tables from RED's perspective (y=0 is top/enemy, y=9 is bottom/own). Black mirrors y -> 9-y.
+  const P = [
+     9,  9,  9, 11, 13, 11,  9,  9,  9,
+    19, 24, 34, 42, 44, 42, 34, 24, 19,
+    19, 24, 32, 37, 37, 37, 32, 24, 19,
+    19, 23, 27, 29, 30, 29, 27, 23, 19,
+    14, 18, 20, 27, 29, 27, 20, 18, 14,
+     7,  0, 13,  0, 16,  0, 13,  0,  7,
+     7,  0,  7,  0, 15,  0,  7,  0,  7,
+     0,  0,  0,  0,  0,  0,  0,  0,  0,
+     0,  0,  0,  0,  0,  0,  0,  0,  0,
+     0,  0,  0,  0,  0,  0,  0,  0,  0
+  ];
+  const R = [
+    14, 14, 12, 18, 16, 18, 12, 14, 14,
+    16, 20, 18, 24, 26, 24, 18, 20, 16,
+    12, 12, 12, 18, 18, 18, 12, 12, 12,
+    12, 18, 16, 22, 22, 22, 16, 18, 12,
+    12, 14, 12, 18, 18, 18, 12, 14, 12,
+    12, 16, 14, 20, 20, 20, 14, 16, 12,
+     6, 10,  8, 14, 14, 14,  8, 10,  6,
+     4,  8,  6, 14, 12, 14,  6,  8,  4,
+     8,  4,  8, 16,  8, 16,  8,  4,  8,
+    -2, 10,  6, 14, 12, 14,  6, 10, -2
+  ];
+  const N = [
+     4,  8, 16, 12,  4, 12, 16,  8,  4,
+     4, 10, 28, 16,  8, 16, 28, 10,  4,
+    12, 14, 16, 20, 18, 20, 16, 14, 12,
+     8, 24, 18, 24, 20, 24, 18, 24,  8,
+     6, 16, 14, 18, 16, 18, 14, 16,  6,
+     4, 12, 16, 14, 12, 14, 16, 12,  4,
+     2,  6,  8,  6, 10,  6,  8,  6,  2,
+     4,  2,  8,  8,  4,  8,  8,  2,  4,
+     0,  2,  4,  4, -2,  4,  4,  2,  0,
+     0, -4,  0,  0,  0,  0,  0, -4,  0
+  ];
+  const C = [
+     6,  4,  0,-10,-12,-10,  0,  4,  6,
+     2,  2,  0, -4,-14, -4,  0,  2,  2,
+     2,  2,  0,-10, -8,-10,  0,  2,  2,
+     0,  0, -2,  4, 10,  4, -2,  0,  0,
+     0,  0,  0,  2,  8,  2,  0,  0,  0,
+    -2,  0,  4,  2,  6,  2,  4,  0, -2,
+     0,  0,  0,  2,  4,  2,  0,  0,  0,
+     4,  0,  8,  6, 10,  6,  8,  0,  4,
+     0,  2,  4,  6,  6,  6,  4,  2,  0,
+     0,  0,  2,  6,  6,  6,  2,  0,  0
+  ];
+  const B = new Array(90).fill(0);
+  B[9*9+2]=2; B[9*9+6]=2; B[7*9+0]=0; B[7*9+4]=10; B[7*9+8]=0; B[5*9+2]=4; B[5*9+6]=4;
+  const A = new Array(90).fill(0);
+  A[9*9+3]=4; A[9*9+5]=4; A[8*9+4]=10; A[7*9+3]=2; A[7*9+5]=2;
+  const K = new Array(90).fill(0);
+  K[9*9+4]=12; K[9*9+3]=4; K[9*9+5]=4; K[8*9+4]=2; K[7*9+4]=-4;
+  return { P, R, N, C, B, A, K };
+})();
+
+const XQ_V = { K: 10000, R: 900, C: 450, N: 400, B: 200, A: 200, P: 100 };
+const XQ_P_CODES = ['K','A','B','N','R','C','P','k','a','b','n','r','c','p'];
+const XQ_P_MAP = {};
+XQ_P_CODES.forEach((p, i) => XQ_P_MAP[p] = i + 1);
+
+// Deterministic Zobrist keys (32-bit x 2 for fast hashing)
+const XQ_Z1 = new Int32Array(15 * 90);
+const XQ_Z2 = new Int32Array(15 * 90);
+(function () {
+  let s = 0x12345678;
+  function nxt() { s ^= s << 13; s ^= s >>> 17; s ^= s << 5; return s | 0; }
+  for (let i = 0; i < 15 * 90; i++) { XQ_Z1[i] = nxt(); XQ_Z2[i] = nxt(); }
+})();
+
+function xqFastInCheck(b, side) {
+  const isR = side === 'r';
+  const kChar = isR ? 'K' : 'k';
+  const oppK = isR ? 'k' : 'K';
+  const oppR = isR ? 'r' : 'R';
+  const oppC = isR ? 'c' : 'C';
+  const oppN = isR ? 'n' : 'N';
+  const oppP = isR ? 'p' : 'P';
+
+  let kp = -1;
+  // King is always in palace: x in [3..5], y in [7..9] for r, [0..2] for b
+  const y0 = isR ? 7 : 0;
+  for (let y = y0; y <= y0 + 2; y++) {
+    for (let x = 3; x <= 5; x++) {
+      if (b[y * 9 + x] === kChar) { kp = y * 9 + x; break; }
+    }
+    if (kp >= 0) break;
+  }
+  if (kp < 0) return true;
+  const kx = kp % 9, ky = (kp / 9) | 0;
+
+  // 1. Orthogonal rays: Rook, Cannon, Flying King
+  const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+  for (let d = 0; d < 4; d++) {
+    const dx = dirs[d][0], dy = dirs[d][1];
+    let x = kx + dx, y = ky + dy, jumped = false;
+    while (x >= 0 && x < 9 && y >= 0 && y < 10) {
+      const p = b[y * 9 + x];
+      if (p) {
+        if (!jumped) {
+          if (p === oppR || p === oppK) return true;
+          jumped = true;
+        } else {
+          if (p === oppC) return true;
+          break;
+        }
+      }
+      x += dx; y += dy;
+    }
+  }
+
+  // 2. Knight attacks (check 8 knight origins and their leg squares)
+  const nOff = [
+    [1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1],
+    [2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0]
+  ];
+  for (let d = 0; d < 8; d++) {
+    const nx = kx + nOff[d][0], ny = ky + nOff[d][1];
+    if (nx >= 0 && nx < 9 && ny >= 0 && ny < 10 && b[ny * 9 + nx] === oppN) {
+      // Leg of enemy knight at (nx, ny) moving to (kx, ky) is at (nx - legdx, ny - legdy)
+      const lx = nx - nOff[d][2], ly = ny - nOff[d][3];
+      // Wait: if knight is at (nx,ny) and jumps (-dx,-dy) to (kx,ky), its leg is 1 step toward (kx,ky) in the 2-step axis!
+      const stepX = Math.abs(nOff[d][0]) === 2 ? (kx > nx ? 1 : -1) : 0;
+      const stepY = Math.abs(nOff[d][1]) === 2 ? (ky > ny ? 1 : -1) : 0;
+      if (!b[(ny + stepY) * 9 + (nx + stepX)]) return true;
+    }
+  }
+
+  // 3. Pawn attacks (enemy pawn in front or left/right of king)
+  const pFromY = isR ? ky - 1 : ky + 1;
+  if (pFromY >= 0 && pFromY < 10 && b[pFromY * 9 + kx] === oppP) return true;
+  if (kx > 0 && b[ky * 9 + kx - 1] === oppP) return true;
+  if (kx < 8 && b[ky * 9 + kx + 1] === oppP) return true;
+
+  return false;
+}
+
+function xqGenMoves(b, side, onlyCaps) {
+  const isR = side === 'r';
+  const out = [];
+  for (let i = 0; i < 90; i++) {
+    const p = b[i];
+    if (!p) continue;
+    const pR = p <= 'Z';
+    if (pR !== isR) continue;
+    const t = pR ? p : p.toUpperCase();
+    const x = i % 9, y = (i / 9) | 0;
+
+    function pushIf(nx, ny) {
+      const to = ny * 9 + nx;
+      const q = b[to];
+      if (!q) {
+        if (!onlyCaps) out.push((i << 7) | to);
+        return true;
+      }
+      if ((q <= 'Z') !== isR) out.push((i << 7) | to);
+      return false;
+    }
+
+    if (t === 'R') {
+      for (let nx = x + 1; nx < 9; nx++) if (!pushIf(nx, y)) break;
+      for (let nx = x - 1; nx >= 0; nx--) if (!pushIf(nx, y)) break;
+      for (let ny = y + 1; ny < 10; ny++) if (!pushIf(x, ny)) break;
+      for (let ny = y - 1; ny >= 0; ny--) if (!pushIf(x, ny)) break;
+    } else if (t === 'C') {
+      const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (let d = 0; d < 4; d++) {
+        let nx = x + dirs[d][0], ny = y + dirs[d][1], jumped = false;
+        while (nx >= 0 && nx < 9 && ny >= 0 && ny < 10) {
+          const to = ny * 9 + nx, q = b[to];
+          if (!jumped) {
+            if (!q) { if (!onlyCaps) out.push((i << 7) | to); }
+            else jumped = true;
+          } else if (q) {
+            if ((q <= 'Z') !== isR) out.push((i << 7) | to);
+            break;
+          }
+          nx += dirs[d][0]; ny += dirs[d][1];
+        }
+      }
+    } else if (t === 'N') {
+      const nOff = [[1,2,0,1],[-1,2,0,1],[1,-2,0,-1],[-1,-2,0,-1],[2,1,1,0],[2,-1,1,0],[-2,1,-1,0],[-2,-1,-1,0]];
+      for (let d = 0; d < 8; d++) {
+        const lx = x + nOff[d][2], ly = y + nOff[d][3];
+        if (lx < 0 || lx >= 9 || ly < 0 || ly >= 10 || b[ly * 9 + lx]) continue;
+        const nx = x + nOff[d][0], ny = y + nOff[d][1];
+        if (nx >= 0 && nx < 9 && ny >= 0 && ny < 10) pushIf(nx, ny);
+      }
+    } else if (t === 'P') {
+      const ny = isR ? y - 1 : y + 1;
+      if (ny >= 0 && ny < 10) pushIf(x, ny);
+      const crossed = isR ? y <= 4 : y >= 5;
+      if (crossed) {
+        if (x > 0) pushIf(x - 1, y);
+        if (x < 8) pushIf(x + 1, y);
+      }
+    } else if (t === 'B') {
+      const bOff = [[2,2],[2,-2],[-2,2],[-2,-2]];
+      for (let d = 0; d < 4; d++) {
+        const nx = x + bOff[d][0], ny = y + bOff[d][1];
+        if (nx < 0 || nx >= 9 || ny < 0 || ny >= 10) continue;
+        if (isR ? ny < 5 : ny > 4) continue;
+        if (b[(y + bOff[d][1] / 2) * 9 + (x + bOff[d][0] / 2)]) continue;
+        pushIf(nx, ny);
+      }
+    } else if (t === 'A') {
+      const aOff = [[1,1],[1,-1],[-1,1],[-1,-1]];
+      for (let d = 0; d < 4; d++) {
+        const nx = x + aOff[d][0], ny = y + aOff[d][1];
+        if (nx >= 3 && nx <= 5 && (isR ? (ny >= 7 && ny <= 9) : (ny >= 0 && ny <= 2))) pushIf(nx, ny);
+      }
+    } else if (t === 'K') {
+      const kOff = [[1,0],[-1,0],[0,1],[0,-1]];
+      for (let d = 0; d < 4; d++) {
+        const nx = x + kOff[d][0], ny = y + kOff[d][1];
+        if (nx >= 3 && nx <= 5 && (isR ? (ny >= 7 && ny <= 9) : (ny >= 0 && ny <= 2))) pushIf(nx, ny);
+      }
+    }
+  }
+  return out;
+}
+
+function xqFastEval(b) {
+  // Positive = good for black ('b')
   let sc = 0;
   for (let i = 0; i < 90; i++) {
-    const p = b[i]; if (!p) continue;
-    const s = xqSide(p), t = xqType(p);
-    let v = XQ_VAL[t];
-    const [x, y] = xqXY(i);
-    if (t === 'P') {
-      const adv = s === 'r' ? 9 - y : y; // 前進幾步
-      v += adv * 8;
-      if ((s === 'r' && y <= 4) || (s === 'b' && y >= 5)) v += 40 + (3 - Math.min(3, Math.abs(x - 4))) * 6;
-    } else if (t === 'N' || t === 'C') {
-      v += (4 - Math.abs(x - 4)) * 3;
-    } else if (t === 'R') {
-      v += (4 - Math.abs(x - 4)) * 2;
-    }
-    sc += s === 'b' ? v : -v;
+    const p = b[i];
+    if (!p) continue;
+    const isR = p <= 'Z';
+    const t = isR ? p : p.toUpperCase();
+    const x = i % 9, y = (i / 9) | 0;
+    const pstIdx = isR ? i : (9 - y) * 9 + x;
+    const v = XQ_V[t] + XQ_PST[t][pstIdx];
+    sc += isR ? -v : v;
   }
   return sc;
 }
-let xqNodes = 0;
-function xqSearch(b, side, depth, alpha, beta) {
-  xqNodes++;
-  const moves = xqAllLegal(b, side);
-  if (!moves.length) return (side === 'b' ? -100000 - depth : 100000 + depth);
-  if (depth === 0) return xqEvaluate(b);
-  // 先吃子
-  moves.sort((m1, m2) => (b[m2.to] ? XQ_VAL[xqType(b[m2.to])] : 0) - (b[m1.to] ? XQ_VAL[xqType(b[m1.to])] : 0));
-  if (side === 'b') {
-    let best = -Infinity;
-    for (const m of moves) {
-      const v = xqSearch(xqApply(b, m.from, m.to).b, 'r', depth - 1, alpha, beta);
-      if (v > best) best = v;
-      if (best > alpha) alpha = best;
-      if (alpha >= beta) break;
+
+function xqComputeHash(b, side) {
+  let h1 = side === 'b' ? 0x5a5a5a5a : 0, h2 = side === 'b' ? 0x3c3c3c3c : 0;
+  for (let i = 0; i < 90; i++) {
+    const p = b[i];
+    if (p) {
+      const idx = XQ_P_MAP[p] * 90 + i;
+      h1 ^= XQ_Z1[idx]; h2 ^= XQ_Z2[idx];
     }
-    return best;
-  } else {
-    let best = Infinity;
-    for (const m of moves) {
-      const v = xqSearch(xqApply(b, m.from, m.to).b, 'b', depth - 1, alpha, beta);
-      if (v < best) best = v;
-      if (best < beta) beta = best;
-      if (alpha >= beta) break;
-    }
-    return best;
   }
+  return [h1, h2];
 }
+
+function xqSearchBest(board, side, level, recentHashes) {
+  const b = board.slice();
+  const cfg = level === 'easy'
+    ? { maxDepth: 2, timeMs: 250, qMax: 4 }
+    : level === 'hard'
+      ? { maxDepth: 6, timeMs: 1400, qMax: 6 }
+      : { maxDepth: 4, timeMs: 750, qMax: 6 };
+
+  const t0 = performance.now();
+  const deadline = t0 + cfg.timeMs;
+  let nodes = 0, stopped = false;
+  const TT_SIZE = 1 << 16; // 65536 entries
+  const TT_MASK = TT_SIZE - 1;
+  const ttKey = new Int32Array(TT_SIZE);
+  const ttVal = new Int32Array(TT_SIZE);
+  const ttDepth = new Int8Array(TT_SIZE);
+  const ttFlag = new Uint8Array(TT_SIZE); // 0=empty, 1=exact, 2=lower, 3=upper
+  const ttMove = new Int32Array(TT_SIZE);
+  const repSet = new Set(recentHashes || []);
+
+  let [h1, h2] = xqComputeHash(b, side);
+
+  function moveScore(mv, ttMv) {
+    if (mv === ttMv) return 100000;
+    const from = mv >> 7, to = mv & 127;
+    const cap = b[to];
+    if (cap) {
+      const vCap = XQ_V[cap <= 'Z' ? cap : cap.toUpperCase()];
+      const p = b[from];
+      const vAtt = XQ_V[p <= 'Z' ? p : p.toUpperCase()];
+      return 10000 + vCap * 10 - vAtt;
+    }
+    const p = b[from];
+    const isR = p <= 'Z';
+    const t = isR ? p : p.toUpperCase();
+    const fy = (from / 9) | 0, fx = from % 9;
+    const ty = (to / 9) | 0, tx = to % 9;
+    const pFrom = isR ? from : (9 - fy) * 9 + fx;
+    const pTo = isR ? to : (9 - ty) * 9 + tx;
+    return XQ_PST[t][pTo] - XQ_PST[t][pFrom];
+  }
+
+  function orderMoves(moves, ttMv) {
+    const sc = new Int32Array(moves.length);
+    for (let i = 0; i < moves.length; i++) sc[i] = moveScore(moves[i], ttMv);
+    // Insertion/selection sort or simple sort
+    const idx = moves.map((m, i) => i);
+    idx.sort((a, c) => sc[c] - sc[a]);
+    return idx.map(i => moves[i]);
+  }
+
+  function qsearch(s, alpha, beta, qd) {
+    nodes++;
+    if ((nodes & 2047) === 0 && performance.now() >= deadline) { stopped = true; return 0; }
+    const stand = (s === 'b' ? 1 : -1) * xqFastEval(b);
+    if (stand >= beta) return beta;
+    if (stand > alpha) alpha = stand;
+    if (qd <= 0) return alpha;
+
+    const caps = orderMoves(xqGenMoves(b, s, true), 0);
+    const opp = s === 'b' ? 'r' : 'b';
+    for (let i = 0; i < caps.length; i++) {
+      const mv = caps[i], from = mv >> 7, to = mv & 127;
+      const pf = b[from], pt = b[to];
+      b[to] = pf; b[from] = '';
+      if (!xqFastInCheck(b, s)) {
+        const val = -qsearch(opp, -beta, -alpha, qd - 1);
+        b[from] = pf; b[to] = pt;
+        if (stopped) return 0;
+        if (val >= beta) return beta;
+        if (val > alpha) alpha = val;
+      } else {
+        b[from] = pf; b[to] = pt;
+      }
+    }
+    return alpha;
+  }
+
+  function negamax(s, depth, alpha, beta, ply, ch1, ch2) {
+    nodes++;
+    if ((nodes & 2047) === 0 && performance.now() >= deadline) { stopped = true; return 0; }
+
+    if (ply > 0 && repSet.has(ch1 + ':' + ch2)) return -30; // slight penalty for repeating
+
+    const origAlpha = alpha;
+    const slot = ch1 & TT_MASK;
+    let ttMv = 0;
+    if (ttFlag[slot] !== 0 && ttKey[slot] === ch2) {
+      ttMv = ttMove[slot];
+      if (ttDepth[slot] >= depth) {
+        const tv = ttVal[slot];
+        if (ttFlag[slot] === 1) return tv;
+        if (ttFlag[slot] === 2 && tv > alpha) alpha = tv;
+        else if (ttFlag[slot] === 3 && tv < beta) beta = tv;
+        if (alpha >= beta) return tv;
+      }
+    }
+
+    if (depth <= 0) return qsearch(s, alpha, beta, cfg.qMax);
+
+    const moves = orderMoves(xqGenMoves(b, s, false), ttMv);
+    const opp = s === 'b' ? 'r' : 'b';
+    let legal = 0, bestVal = -999999, bestMv = 0;
+
+    for (let i = 0; i < moves.length; i++) {
+      const mv = moves[i], from = mv >> 7, to = mv & 127;
+      const pf = b[from], pt = b[to];
+      b[to] = pf; b[from] = '';
+      if (!xqFastInCheck(b, s)) {
+        legal++;
+        const idF = XQ_P_MAP[pf] * 90;
+        let nh1 = ch1 ^ 0x5a5a5a5a ^ XQ_Z1[idF + from] ^ XQ_Z1[idF + to];
+        let nh2 = ch2 ^ 0x3c3c3c3c ^ XQ_Z2[idF + from] ^ XQ_Z2[idF + to];
+        if (pt) { const idT = XQ_P_MAP[pt] * 90 + to; nh1 ^= XQ_Z1[idT]; nh2 ^= XQ_Z2[idT]; }
+
+        const val = -negamax(opp, depth - 1, -beta, -alpha, ply + 1, nh1, nh2);
+        b[from] = pf; b[to] = pt;
+        if (stopped) return 0;
+        if (val > bestVal) { bestVal = val; bestMv = mv; }
+        if (val > alpha) alpha = val;
+        if (alpha >= beta) break;
+      } else {
+        b[from] = pf; b[to] = pt;
+      }
+    }
+
+    if (legal === 0) return -100000 + ply; // checkmated or stalemated
+
+    ttKey[slot] = ch2;
+    ttVal[slot] = bestVal;
+    ttDepth[slot] = depth;
+    ttMove[slot] = bestMv;
+    ttFlag[slot] = bestVal <= origAlpha ? 3 : (bestVal >= beta ? 2 : 1);
+    return bestVal;
+  }
+
+  // Generate legal root moves
+  const rootPseudo = xqGenMoves(b, side, false);
+  const rootMoves = [];
+  for (let i = 0; i < rootPseudo.length; i++) {
+    const mv = rootPseudo[i], from = mv >> 7, to = mv & 127;
+    const pf = b[from], pt = b[to];
+    b[to] = pf; b[from] = '';
+    if (!xqFastInCheck(b, side)) rootMoves.push(mv);
+    b[from] = pf; b[to] = pt;
+  }
+  if (!rootMoves.length) return { move: null, depth: 0, nodes: 0, ms: 0 };
+
+  let bestMove = rootMoves[0];
+  let bestScores = rootMoves.map(m => ({ m, v: -999999 }));
+  let completedDepth = 0;
+  const opp = side === 'b' ? 'r' : 'b';
+
+  for (let d = 1; d <= cfg.maxDepth; d++) {
+    let alpha = -999999;
+    const iterScores = [];
+    // Order root moves by previous iteration's scores
+    const ordered = d === 1 ? orderMoves(rootMoves, 0) : bestScores.map(x => x.m);
+
+    for (let i = 0; i < ordered.length; i++) {
+      const mv = ordered[i], from = mv >> 7, to = mv & 127;
+      const pf = b[from], pt = b[to];
+      b[to] = pf; b[from] = '';
+      const idF = XQ_P_MAP[pf] * 90;
+      let nh1 = h1 ^ 0x5a5a5a5a ^ XQ_Z1[idF + from] ^ XQ_Z1[idF + to];
+      let nh2 = h2 ^ 0x3c3c3c3c ^ XQ_Z2[idF + from] ^ XQ_Z2[idF + to];
+      if (pt) { const idT = XQ_P_MAP[pt] * 90 + to; nh1 ^= XQ_Z1[idT]; nh2 ^= XQ_Z2[idT]; }
+
+      // Full window for first move, narrow check for rest (still keep scores for near-ties)
+      const val = -negamax(opp, d - 1, -999999, -(alpha - 8), 1, nh1, nh2);
+      b[from] = pf; b[to] = pt;
+      if (stopped) break;
+      iterScores.push({ m: mv, v: val });
+      if (val > alpha) alpha = val;
+    }
+
+    if (!stopped && iterScores.length === ordered.length) {
+      iterScores.sort((a, c) => c.v - a.v);
+      bestScores = iterScores;
+      bestMove = iterScores[0].m;
+      completedDepth = d;
+      if (iterScores[0].v > 90000) break; // forced mate found
+    } else {
+      break;
+    }
+    if (performance.now() - t0 > cfg.timeMs * 0.55) break;
+  }
+
+  // Random tie-break ONLY among nearly-equal top moves (within 4 points)
+  const topV = bestScores[0].v;
+  const topPool = bestScores.filter(x => x.v >= topV - 4);
+  const pick = topPool[Math.floor(Math.random() * topPool.length)].m;
+  return {
+    move: { from: pick >> 7, to: pick & 127 },
+    depth: completedDepth,
+    score: topV,
+    nodes,
+    ms: +(performance.now() - t0).toFixed(1)
+  };
+}
+
+  return { xqSearchBest, xqComputeHash };
+}
+const XQ_ENG = xqBuildEngine();
+function xqComputeHash(b, side) { return XQ_ENG.xqComputeHash(b, side); }
 function xqAIChoose() {
-  const moves = xqAllLegal(XQ.b, 'b');
-  if (!moves.length) return null;
-  const depth = XQ.level === 'easy' ? 1 : 3;
-  const scored = [];
-  moves.sort((m1, m2) => (XQ.b[m2.to] ? XQ_VAL[xqType(XQ.b[m2.to])] : 0) - (XQ.b[m1.to] ? XQ_VAL[xqType(XQ.b[m1.to])] : 0));
-  let alpha = -Infinity;
-  for (const m of moves) {
-    const v = xqSearch(xqApply(XQ.b, m.from, m.to).b, 'r', depth - 1, alpha, Infinity);
-    scored.push({ m, v });
-    if (v > alpha) alpha = v;
-  }
-  scored.sort((a, b) => b.v - a.v);
-  if (XQ.level === 'easy') {
-    const pool = scored.filter(s => s.v >= scored[0].v - 150).slice(0, 5);
-    return pool[Math.floor(Math.random() * pool.length)].m;
-  }
-  const top = scored.filter(s => s.v === scored[0].v);
-  return top[Math.floor(Math.random() * top.length)].m;
+  const res = XQ_ENG.xqSearchBest(XQ.b, 'b', XQ.level || 'normal', XQ.posHist.slice(-12));
+  return res.move;
 }
-function xqAI() {
-  XQ.thinking = false;
-  if (XQ.over || XQ.turn !== 'b') return;
-  const m = xqAIChoose();
-  if (!m) { const end = xqCheckEnd('b'); XQ.over = true; announce('xq', end); return; }
-  const txt = xqMoveText(XQ.b, m.from, m.to, 'b');
-  const note = '電腦' + xqNotation(XQ.b, m.from, m.to);
-  const r = xqApply(XQ.b, m.from, m.to);
-  XQ.b = r.b; XQ.last = { from: m.from, to: m.to, note }; XQ.turn = 'r';
-  sfx.piece(); if (r.cap) sfx.capture();
-  const end = xqCheckEnd('r');
-  xqRender();
-  if (XQ.over) { announce('xq', txt + '。' + end); sfx.lose(); return; }
-  announce('xq', txt + '。' + end + '輪到你。');
+function xqRunWorker(board, side, level, recentHashes, gen, done) {
+  if (typeof Worker !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined' && !window.__NO_WORKER__) {
+    try {
+      const code = 'const _E = (' + xqBuildEngine.toString() + ')();'
+        + 'self.onmessage = function(e){ const d = e.data; const r = _E.xqSearchBest(d.b, d.side, d.level, d.hashes); self.postMessage({ gen: d.gen, move: r.move }); };';
+      const blob = new Blob([code], { type: 'application/javascript' });
+      const url = URL.createObjectURL(blob);
+      const w = new Worker(url);
+      XQ.worker = w;
+      w.onmessage = function (e) {
+        URL.revokeObjectURL(url);
+        try { w.terminate(); } catch (err) {}
+        if (XQ.worker === w) XQ.worker = null;
+        done(e.data && e.data.gen === gen ? e.data.move : null, gen);
+      };
+      w.onerror = function () {
+        URL.revokeObjectURL(url);
+        try { w.terminate(); } catch (err) {}
+        if (XQ.worker === w) XQ.worker = null;
+        setTimeout(() => {
+          if (gen !== XQ.gen) return;
+          const r = XQ_ENG.xqSearchBest(board, side, level, recentHashes);
+          done(r.move, gen);
+        }, 16);
+      };
+      w.postMessage({ b: board, side, level, hashes: recentHashes, gen });
+      return;
+    } catch (e) {}
+  }
+  setTimeout(() => {
+    if (gen !== XQ.gen) return;
+    const r = XQ_ENG.xqSearchBest(board, side, level, recentHashes);
+    done(r.move, gen);
+  }, 16);
+}
+function xqAI(gen) {
+  XQ.aiTimer = null;
+  if (gen !== undefined && gen !== XQ.gen) { XQ.thinking = false; return; }
+  if (XQ.over || XQ.turn !== 'b' || XP.on) { XQ.thinking = false; return; }
+  const curGen = XQ.gen;
+  if (XQ.thinkTimer) clearTimeout(XQ.thinkTimer);
+  XQ.thinkTimer = setTimeout(() => {
+    if (XQ.thinking && XQ.gen === curGen) liveSay('電腦思考中');
+  }, 250);
+  const snapB = XQ.b.slice();
+  const snapLv = XQ.level || 'normal';
+  const snapH = XQ.posHist.slice(-12);
+  xqRunWorker(snapB, 'b', snapLv, snapH, curGen, (m, g) => {
+    if (XQ.thinkTimer) { clearTimeout(XQ.thinkTimer); XQ.thinkTimer = null; }
+    if (g !== XQ.gen || XQ.over || XQ.turn !== 'b' || XP.on) { XQ.thinking = false; return; }
+    XQ.thinking = false;
+    if (!m) { const end = xqCheckEnd('b'); XQ.over = true; announce('xq', end); return; }
+    const txt = xqMoveText(XQ.b, m.from, m.to, 'b');
+    const note = '電腦' + xqNotation(XQ.b, m.from, m.to);
+    const r = xqApply(XQ.b, m.from, m.to);
+    XQ.b = r.b; XQ.last = { from: m.from, to: m.to, note }; XQ.turn = 'r';
+    const hPair = xqComputeHash(XQ.b, 'r'); XQ.posHist.push(hPair[0] + ':' + hPair[1]);
+    sfx.piece(); if (r.cap) sfx.capture();
+    const end = xqCheckEnd('r');
+    xqRender();
+    if (XQ.over) { announce('xq', txt + '。' + end); sfx.lose(); return; }
+    announce('xq', txt + '。' + end + '輪到你。');
+  });
 }
 
 xqNew();
@@ -3192,6 +4519,7 @@ function xqFreeIds() { return ['xq-level-row', 'xq-free-btns1', 'xq-free-btns2']
 function xpSetMode(on, silent) {
   if (on === XP.on) { if (!silent) sayOnly(on ? '現在已經是殘局闖關。' : '現在已經是自由對弈。'); return; }
   if (on) {
+    xqCancelAI();
     XP.free = { b: XQ.b.slice(), turn: XQ.turn, last: XQ.last, over: XQ.over, hist: XQ.hist.slice(), result: XQ.result, msg: $('xq-msg').textContent };
     XP.on = true;
     xqFreeIds().forEach(id => { $(id).hidden = true; });
@@ -3362,6 +4690,7 @@ function goFreeIds() { return ['go-opt-row', 'go-free-btns2']; }
 function gpSetMode(on, silent) {
   if (on === GP.on) { if (!silent) sayOnly(on ? '現在已經是死活題闖關。' : '現在已經是自由對弈。'); return; }
   if (on) {
+    goCancelAI();
     GP.free = { n: GO.n, b: GO.b.slice(), turn: GO.turn, caps: GO.caps.slice(), last: GO.last, ko: GO.ko, passes: GO.passes, over: GO.over, hist: GO.hist.slice(), result: GO.result, cur: GO.cur, msg: $('go-msg').textContent };
     GP.on = true;
     goFreeIds().forEach(id => { $(id).hidden = true; });
@@ -5236,9 +6565,9 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   var LANES = ['左邊', '中間', '右邊'];
   var PAN = [-1, 0, 1];
   var SPEEDS = {
-    slow:   { flight: 1700, win: 1100, perfect: 260, aiMiss: 0.30 },
-    normal: { flight: 1200, win: 750,  perfect: 180, aiMiss: 0.20 },
-    fast:   { flight: 850,  win: 500,  perfect: 120, aiMiss: 0.12 }
+    slow:   { flight: 1700, win: 1100, perfect: 260, aiMiss: 0.22, perfectMiss: 0.48, reachMiss: 0.06 },
+    normal: { flight: 1200, win: 750,  perfect: 180, aiMiss: 0.14, perfectMiss: 0.36, reachMiss: 0.05 },
+    fast:   { flight: 850,  win: 500,  perfect: 120, aiMiss: 0.08, perfectMiss: 0.24, reachMiss: 0.04 }
   };
   var S = {
     speed: 'slow', mode: 'three',
@@ -5247,7 +6576,8 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     firstServer: 'me', server: 'me',
     dir: 'toMe', lane: 1, fromLane: 1, paddle: 1, aiPaddle: 1,
     t0: 0, paused: false, pauseAt: 0, gapNext: null, gapAt: 0,
-    trail: [], sweet: false, flash: 0, lastMsg: ''
+    trail: [], sweet: false, flash: 0, lastMsg: '',
+    lastWasPerfect: false, playerMissByLane: [0, 0, 0], recentAiLanes: [], aiLastLane: -1
   };
   try { var sv = localStorage.getItem('tedai.tt.speed'); if (SPEEDS[sv]) S.speed = sv; var mv = localStorage.getItem('tedai.tt.mode'); if (mv === 'one' || mv === 'three') S.mode = mv; } catch (e) {}
 
@@ -5457,12 +6787,59 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   /* ---------- 流程 ---------- */
   function now() { return performance.now(); }
   function sp() { return SPEEDS[S.speed]; }
+  function aiChooseLane(isServe) {
+    var lanes = [0, 1, 2];
+    var scores = [0, 0, 0];
+    var last = S.aiLastLane;
+    var rec = S.recentAiLanes;
+    var misses = S.playerMissByLane;
+
+    if (S.speed === 'slow') {
+      // 慢速新手：只看上一球，盡量不連續打同一邊，穩定變換方向
+      for (var i = 0; i < 3; i++) {
+        scores[i] = (i === last ? -10 : 5) + (i !== S.fromLane ? 1 : 0);
+      }
+    } else if (S.speed === 'normal') {
+      // 標準對打：看最近 4 球與近期失誤，主動調動左右兩邊
+      for (var i = 0; i < 3; i++) {
+        var sc = 0;
+        if (i === last) sc -= 12;
+        if (rec.length >= 2 && rec[rec.length - 1] === i && rec[rec.length - 2] === i) sc -= 15;
+        sc += Math.abs(i - S.paddle) * 4;
+        if (misses[i] > 0) sc += Math.min(misses[i], 3) * 3;
+        scores[i] = sc;
+      }
+    } else {
+      // 高手快球：分析整場漏接方向、目前球拍位置與近期路線，調動對角與弱點
+      var totalMiss = misses[0] + misses[1] + misses[2];
+      for (var i = 0; i < 3; i++) {
+        var sc = 0;
+        if (i === last) sc -= 14;
+        var recentCount = 0;
+        for (var k = Math.max(0, rec.length - 4); k < rec.length; k++) if (rec[k] === i) recentCount++;
+        sc -= recentCount * 3;
+        sc += Math.abs(i - S.paddle) * 6;
+        if (totalMiss > 0) sc += (misses[i] / totalMiss) * 14;
+        if (!isServe && i === 1 && S.paddle !== 1) sc -= 1;
+        scores[i] = sc;
+      }
+    }
+    var best = Math.max(scores[0], scores[1], scores[2]);
+    var top = lanes.filter(function (l) { return scores[l] >= best - 2.5; });
+    var pick = top[Math.floor(Math.random() * top.length)];
+    S.aiLastLane = pick;
+    rec.push(pick);
+    if (rec.length > 12) rec.shift();
+    return pick;
+  }
+
   function startPoint() {
     S.rally = S.rally || 0;
-    S.lane = Math.floor(Math.random() * 3);
+    S.lastWasPerfect = false;
     S.fromLane = 1;
     S.trail = []; S.sweet = false;
     S.server = serverFor(S.me, S.ai);
+    S.lane = S.server === 'me' ? Math.floor(Math.random() * 3) : aiChooseLane(true);
     if (S.server === 'me') {
       // 我方發球：球先飛向電腦，電腦回擊後再飛回我方
       S.dir = 'toAi';
@@ -5486,7 +6863,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   function pointTo(winner, reason) {
     S.sweet = false; S.trail = [];
     if (winner === 'me') { S.me++; SFX.won(); }
-    else { S.ai++; S.rally = 0; SFX.lost(); }
+    else { S.ai++; S.rally = 0; if (S.lane >= 0 && S.lane <= 2) S.playerMissByLane[S.lane]++; SFX.lost(); }
     var w = matchWinner(S.me, S.ai);
     var msg = reason + (winner === 'me' ? '我方得分。' : '電腦得分。');
     if (w) {
@@ -5509,15 +6886,20 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
     } catch (e) {}
   }
   function aiReturns() {
-    if (Math.random() < sp().aiMiss) {
+    var cfg = sp();
+    var wasPerfect = S.lastWasPerfect;
+    S.lastWasPerfect = false;
+    var farShot = Math.abs(S.lane - S.aiPaddle) === 2 ? cfg.reachMiss : 0;
+    var missProb = (wasPerfect ? cfg.perfectMiss : cfg.aiMiss) + farShot;
+    if (Math.random() < missProb) {
       S.ball = null;
-      pointTo('me', '電腦沒接到球！');
+      pointTo('me', wasPerfect ? '電腦沒接到你的完美扣殺！' : '電腦沒接到球！');
       return;
     }
     SFX.oppHit(PAN[S.lane]);
     S.fromLane = S.lane;
-    S.lane = Math.floor(Math.random() * 3);
     S.aiPaddle = S.fromLane;
+    S.lane = aiChooseLane(false);
     S.dir = 'toMe'; S.state = 'flight'; S.t0 = now(); S.bounced = false; S.chimed = false; S.trail = [];
   }
   function tick() {
@@ -5569,6 +6951,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
       if (useLane !== S.lane) { S.ball = null; pointTo('ai', '方位不對，球在' + LANES[S.lane] + '。'); return; }
       var mid = sp().win * 0.5;
       var perfect = Math.abs((now() - S.winAt) - mid) <= sp().perfect;
+      S.lastWasPerfect = perfect;
       if (perfect) SFX.smash(PAN[S.lane]); else SFX.ret(PAN[S.lane]);
       S.rally++; if (S.rally > S.bestRally) S.bestRally = S.rally;
       S.sweet = false;
@@ -5582,6 +6965,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
 
   function startMatch() {
     S.me = 0; S.ai = 0; S.rally = 0; S.bestRally = 0;
+    S.lastWasPerfect = false; S.playerMissByLane = [0, 0, 0]; S.recentAiLanes = []; S.aiLastLane = -1;
     S.firstServer = 'me'; S.paused = false;
     $('tt-pause').textContent = '暫停'; $('tt-pause').setAttribute('aria-pressed', 'false');
     $('tt-start').textContent = '重新開局';
@@ -5796,7 +7180,7 @@ var BUILTIN_RAW = {"idiom": [["成語填空：守株待（　）", "兔", "鳥",
   showHint(true);
 })();
 </script>
-<p id="site-version-stamp" class="site-version-stamp">特呆藍白機 v1.3｜最後更新：2026/12/26 21:20</p>
+<p id="site-version-stamp" class="site-version-stamp">特呆藍白機 v1.4｜最後更新：2027/01/02 19:58</p>
 <script>
 /* 最下面的版本備註：依 window.__SITE_VER 自動顯示日期時間 */
 (function () {
